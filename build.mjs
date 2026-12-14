@@ -1,4 +1,5 @@
-// Builds dist/Bucket-to-Bracket.html from src/ (shell.html with fonts.css, engine.js and ui.js inlined).
+// Builds the page from src/ (shell.html with fonts.css, engine.js and ui.js inlined).
+// Writes dist/Bucket-to-Bracket.html (the single file to save or email) and index.html (served by GitHub Pages).
 // Usage: node build.mjs
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,4 +15,5 @@ for (const m of ['/*FONTS*/', '/*ENGINE*/', '/*UI*/']) {
 const out = shell.replace('/*FONTS*/', () => read('fonts.css')).replace('/*ENGINE*/', () => read('engine.js')).replace('/*UI*/', () => read('ui.js'));
 fs.mkdirSync(path.join(here, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(here, 'dist', 'Bucket-to-Bracket.html'), out);
-console.log(`dist/Bucket-to-Bracket.html  ${(Buffer.byteLength(out) / 1024).toFixed(1)} KB`);
+fs.writeFileSync(path.join(here, 'index.html'), out);
+console.log(`dist/Bucket-to-Bracket.html and index.html  ${(Buffer.byteLength(out) / 1024).toFixed(1)} KB`);
