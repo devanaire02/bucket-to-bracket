@@ -1,13 +1,37 @@
+/* ===================== YEARLY FIGURES =====================
+   Every figure that changes from year to year lives in TAX, keyed by tax year. Each year carries
+   its source and the date it was last checked against that source; the page shows both.
+   Keep past years. Add the next year when the IRS publishes it (usually October or November).
+   This block is meant to move into a shared figures file later, so keep it self-contained.
+   br: tops of the 10%, 12%, 22%, 24%, 32% and 35% brackets (taxable income; 37% above).
+   std: standard deduction. add: extra deduction per person at 65+. cg0/cg15: where the 0% and 15% gains rates end.
+   senior: the 2025–2028 deduction for people 65+ (amount per person, phase-out rate, phase-out start).
+   irmaa: where Medicare's first surcharge starts, on income from irmaaBase.
+   k401/catchup/superCatch: 401(k) deferral, 50+ catch-up, 60–63 catch-up. rothCatch: wages above which catch-ups go Roth.
+   ira: IRA contribution limit. qcd: qualified charitable distribution limit per person.
+   estate: federal exemption per person; IL: Illinois exemption per person (not portable). */
+const TAX={
+ 2026:{source:'IRS Rev. Proc. 2025-32 and Notice 2025-67; CMS 2026 Medicare premium fact sheet; senior deduction from P.L. 119-21; Illinois from 35 ILCS 405',lastVerified:'2026-12-13',
+  MFJ:{br:[24800,100800,211400,403550,512450,768700],std:32200,add:1650,cg0:98900,cg15:613700},
+  S:{br:[12400,50400,105700,201775,256225,640600],std:16100,add:2050,cg0:49450,cg15:545500},
+  senior:{amt:6000,phase:.06,thr:{MFJ:150000,S:75000}},
+  irmaa:{MFJ:218000,S:109000},irmaaBase:2024,
+  k401:24500,catchup:8000,superCatch:11250,rothCatch:150000,ira:7500,qcd:111000,
+  estate:{fed:15000000,IL:4000000}},
+ 2027:{source:'IRS Rev. Proc. 2026-35 and Notice 2026-66; CMS 2027 Medicare premium fact sheet; senior deduction from P.L. 119-21; Illinois from 35 ILCS 405',lastVerified:'2026-12-13',
+  MFJ:{br:[25600,104050,218250,416650,529100,793650],std:33200,add:1700,cg0:102100,cg15:633600},
+  S:{br:[12800,52025,109125,208325,264550,661375],std:16600,add:2100,cg0:51050,cg15:563200},
+  senior:{amt:6000,phase:.06,thr:{MFJ:150000,S:75000}},
+  irmaa:{MFJ:224000,S:112000},irmaaBase:2025,
+  k401:25500,catchup:8500,superCatch:11750,rothCatch:155000,ira:7500,qcd:114000,
+  estate:{fed:15480000,IL:4000000}}
+};
+/* Set in law and not indexed, so they shrink in today's dollars over time. */
+const LAW={niit:{rate:.038,MFJ:250000,S:200000},ss:{MFJ:[32000,44000],S:[25000,34000]},seniorYears:[2025,2028]};
+/* =========================================================== */
+
 /* ===== Tax + projection engine (real, today's-dollar terms) ===== */
 const RATES=[.10,.12,.22,.24,.32,.35,.37];
-const TAX={
- 2026:{MFJ:{br:[24800,100800,211400,403550,512450,768700],std:32200,add:1650,cg0:98900,cg15:613700},
-       S:{br:[12400,50400,105700,201775,256225,640600],std:16100,add:2050,cg0:49450,cg15:545500},
-       irmaa:{MFJ:218000,S:109000},irmaaBase:2024,k401:24500,catchup:8000,superCatch:11250,qcd:111000,rothCatch:150000,ira:7500},
- 2027:{MFJ:{br:[25600,104050,218250,416650,529100,793650],std:33200,add:1700,cg0:102100,cg15:633600},
-       S:{br:[12800,52025,109125,208325,264550,661375],std:16600,add:2100,cg0:51050,cg15:563200},
-       irmaa:{MFJ:224000,S:112000},irmaaBase:2025,k401:25500,catchup:8500,superCatch:11750,qcd:111000,rothCatch:155000,ira:7500}
-};
 const STATES={
  IL:{name:'Illinois',ord:.0495,cg:.0495,retireExempt:true,deferDeduct:true,note:'Illinois leaves IRA withdrawals, Roth conversions and Social Security untaxed, but taxes capital gains at 4.95%.'},
  PA:{name:'Pennsylvania',ord:.0307,cg:.0307,retireExempt:true,deferDeduct:false,note:'Pennsylvania leaves retirement withdrawals and conversions after 59½ untaxed, taxes gains at 3.07%, and gives no state deduction for 401(k) deferrals.'},
@@ -25,7 +49,7 @@ const ov=(a,b,lo,hi)=>Math.max(0,Math.min(b,hi)-Math.max(a,lo));
 
 function ssTaxable(ss,other,filing,defl){
  if(ss<=0)return 0;
- const b1=(filing==='MFJ'?32000:25000)/defl,b2=(filing==='MFJ'?44000:34000)/defl;
+ const b1=LAW.ss[filing][0]/defl,b2=LAW.ss[filing][1]/defl;
  const prov=other+.5*ss;
  if(prov<=b1)return 0;
  if(prov<=b2)return Math.min(.5*ss,.5*(prov-b1));
@@ -34,13 +58,13 @@ function ssTaxable(ss,other,filing,defl){
 
 /* f: {wages,pension,ira,conv,annGain,gains,ss}; c: {ty,filing,n65,defl,seniorOK,st} */
 function calcTax(f,c){
- const T=TAX[c.ty][c.filing],st=c.st;
+ const Y=TAX[c.ty],T=Y[c.filing],st=c.st;
  const wages=f.wages||0,pension=f.pension||0,ira=f.ira||0,conv=f.conv||0,annGain=f.annGain||0,gains=f.gains||0,ss=f.ss||0;
  const ordNonSS=wages+pension+ira+conv+annGain;
  const ssT=ssTaxable(ss,ordNonSS+gains,c.filing,c.defl);
  const agi=ordNonSS+ssT+gains;
  let ded=T.std+T.add*(c.n65||0);
- if(c.seniorOK&&c.n65>0){const thr=(c.filing==='MFJ'?150000:75000)/c.defl;ded+=c.n65*Math.max(0,6000/c.defl-.06*Math.max(0,agi-thr));}
+ if(c.seniorOK&&c.n65>0&&Y.senior){const sd=Y.senior,thr=sd.thr[c.filing]/c.defl;ded+=c.n65*Math.max(0,sd.amt/c.defl-sd.phase*Math.max(0,agi-thr));}
  const ordInc=ordNonSS+ssT;
  const ordTaxable=Math.max(0,ordInc-ded);
  const taxableInc=Math.max(0,agi-ded);
@@ -48,7 +72,7 @@ function calcTax(f,c){
  const fedOrd=bracketTax(ordTaxable,T.br);
  const a=ordTaxable,b=ordTaxable+cgTaxable;
  const cgTax=.15*ov(a,b,T.cg0,T.cg15)+.20*ov(a,b,T.cg15,Infinity);
- const niit=.038*Math.max(0,Math.min(gains,agi-(c.filing==='MFJ'?250000:200000)/c.defl));
+ const niit=LAW.niit.rate*Math.max(0,Math.min(gains,agi-LAW.niit[c.filing]/c.defl));
  let stTax=gains*st.cg;
  if(!st.retireExempt)stTax+=(ira+conv+pension)*st.ord;
  stTax+=annGain*st.ord+wages*st.ord;
@@ -81,7 +105,7 @@ function simulate(p,strat){
   if(married&&filing==='S'&&firstDeathAge===null)firstDeathAge=aA;
   const defl=Math.pow(1+p.infl,t);
   const n65=(aliveA&&aA>=65?1:0)+(aliveB&&aB>=65?1:0);
-  const c={ty:p.ty,filing,n65,defl,seniorOK:(p.ty+t)<=2028,st};
+  const c={ty:p.ty,filing,n65,defl,seniorOK:(p.ty+t)<=LAW.seniorYears[1],st};
   const ssA=aliveA&&aA>=p.ssStartA?p.ssA:0,ssB=aliveB&&aB>=p.ssStartB?p.ssB:0;
   let ss=(aliveA&&aliveB)?ssA+ssB:Math.max(aA>=p.ssStartA?p.ssA:0,married&&aB>=p.ssStartB?p.ssB:0);
   if(!married)ss=ssA;
@@ -213,4 +237,4 @@ function sweetSpot(q){
    gap,roth1k,pre1k,sideNet,rows,life,n,top,annuityDue};
 }
 
-if(typeof module!=='undefined')module.exports={TAX,STATES,RATES,calcTax,simulate,sweetSpot,bracketTax,STRATS,ssTaxable};
+if(typeof module!=='undefined')module.exports={TAX,LAW,STATES,RATES,calcTax,simulate,sweetSpot,bracketTax,STRATS,ssTaxable};

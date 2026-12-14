@@ -27,6 +27,17 @@ function setSeg(id,v){[...$('#'+id).children].forEach(x=>x.setAttribute('aria-pr
 $$('.money').forEach(i=>{i.addEventListener('blur',()=>{i.value=Math.round(money(i.value)).toLocaleString('en-US');});});
 $$('.in:not(.money)').forEach(i=>{if(/%$/.test(i.value))i.addEventListener('blur',()=>{i.value=(pctIn(i.value)*100).toFixed(1).replace(/\.0$/,'')+'%';});});
 
+/* Tax year: the switch lists every year in TAX and opens on this calendar year (or the nearest year we have). */
+const TY_LIST=Object.keys(TAX).map(Number).sort((a,b)=>a-b);
+const TY_NOW=new Date().getFullYear();
+const TY_DEF=TY_LIST.includes(TY_NOW)?TY_NOW:(TY_NOW<TY_LIST[0]?TY_LIST[0]:TY_LIST[TY_LIST.length-1]);
+['f1Year','f2Year'].forEach(id=>{$('#'+id).innerHTML=TY_LIST.map(y=>`<button type="button" data-v="${y}" aria-pressed="${y===TY_DEF}">${y}</button>`).join('');});
+const fmtDate=d=>d?new Date(d+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}):'not yet';
+const fmtMil=v=>'$'+(v/1e6).toLocaleString('en-US',{maximumFractionDigits:2})+' million';
+/* Where the selected year's figures come from, shown under each tax-year switch and in the footer. */
+function figsLine(ty){const Y=TAX[ty];return `${ty} tax figures, last checked ${fmtDate(Y.lastVerified)}. Sources are in the notes at the bottom.`;}
+function figsFoot(ty){const Y=TAX[ty];return `<p class="figs"><b>${ty} figures.</b> ${Y.source}. Last checked ${fmtDate(Y.lastVerified)}.</p>`;}
+
 /* The required disclaimer line; the year follows today's date. */
 const LEGAL=`Educational illustration · Not tax or investment advice · ${new Date().getFullYear()}`;
 
@@ -363,11 +374,11 @@ function renderNotes(){
  notes.push({h:'Where the cash reserve sits',p:'Interest on cash in a taxable account is ordinary income and raises the income Medicare looks at; even muni interest counts there. If the IRA is the first bucket you draw from, keeping the reserve inside the IRA keeps that interest off this year&rsquo;s return.'});
  notes.push({h:'Annuities and trusts',p:'Heirs get no step-up on annuity gains and pay ordinary income tax on them. Name a trust as beneficiary and it generally has to take the money out within five years, which is why this bucket usually ranks last for legacy.'});
  notes.push({h:p.st.name,p:p.st.note});
- notes.push({h:'Estate tax',p:p.stKey==='IL'?'Tax paid on conversions also leaves the estate. That matters most above the Illinois estate tax exemption ($4 million per person, not portable between spouses) or the federal one ($15 million per person in 2026). Not modeled here.':'Tax paid on conversions also leaves the estate, which matters above the federal exemption ($15 million per person in 2026) or a state estate tax. Not modeled here.'});
+ notes.push({h:'Estate tax',p:p.stKey==='IL'?`Tax paid on conversions also leaves the estate. That matters most above the Illinois estate tax exemption (${fmtMil(T.estate.IL)} per person, not portable between spouses) or the federal one (${fmtMil(T.estate.fed)} per person in ${p.ty}). Not modeled here.`:`Tax paid on conversions also leaves the estate, which matters above the federal exemption (${fmtMil(T.estate.fed)} per person in ${p.ty}) or a state estate tax. Not modeled here.`});
  $('#notes').innerHTML=notes.map(n=>`<div class="note${n.warm?' warm':''}"><h4>${n.h}</h4><p>${n.p}</p></div>`).join('');
 }
 
-function renderAll1(mode='morph'){compute1();renderRiver();renderTable();renderPer();renderHeirs();renderNotes();
+function renderAll1(mode='morph'){compute1();renderRiver();renderTable();renderPer();renderHeirs();renderNotes();renderFoot1();$('#f1Figs').textContent=figsLine(S1.p.ty);
  const pvFlow=typeof PV!=='undefined'&&PV.on&&PV.slides[PV.i]&&PV.slides[PV.i].id==='flow';
  renderFlow(pvFlow?'morph':mode);if(pvFlow)PV.bk=FD.steps.length-1;if(typeof PV!=='undefined'&&PV.on)pvRefresh();}
 
@@ -383,7 +394,7 @@ $('#annBasis').addEventListener('input',()=>$('#annBasisO').textContent=$('#annB
 $('#state').addEventListener('change',()=>{$('#otRow').style.display=$('#state').value==='OT'?'grid':'none';});
 function toggleSpouse(){const m=segV('f1Filing')==='MFJ';$$('#d1 .spouse').forEach(e=>e.style.visibility=m?'visible':'hidden');}
 
-$('#foot1').innerHTML=`<p>The math uses simplified assumptions. Federal brackets, the standard deduction, the extra deduction at 65, the 2025&ndash;2028 senior deduction, capital gains rates, the 3.8% net investment income tax and Social Security taxation use published 2026 and 2027 figures. Later years assume brackets rise with inflation, the senior deduction ends after 2028, and the investment-tax and Social Security thresholds stay fixed.</p><p>Growth is a steady rate with no dividend drag. Required withdrawals use the IRS Uniform Lifetime Table on one combined IRA, starting at 73, or 75 for anyone born in 1960 or later. Conversion tax is paid from the taxable account. Taxable assets get a full step-up at the second death; the survivor keeps the larger Social Security benefit. Medicare surcharges, estate taxes and state exemptions aren&rsquo;t modeled. State rules are simplified to one flat rate.</p><p class="legal">${LEGAL}</p>`;
+function renderFoot1(){const ty=S1.p.ty;$('#foot1').innerHTML=`<p>The math uses simplified assumptions. Federal brackets, the standard deduction, the extra deduction at 65, the ${LAW.seniorYears[0]}&ndash;${LAW.seniorYears[1]} senior deduction, capital gains rates, the ${pctS(LAW.niit.rate)} net investment income tax and Social Security taxation use the published figures for ${TY_LIST.join(' and ')}. Later years assume brackets rise with inflation, the senior deduction ends after ${LAW.seniorYears[1]}, and the investment-tax and Social Security thresholds stay fixed.</p><p>Growth is a steady rate with no dividend drag. Required withdrawals use the IRS Uniform Lifetime Table on one combined IRA, starting at 73, or 75 for anyone born in 1960 or later. Conversion tax is paid from the taxable account. Taxable assets get a full step-up at the second death; the survivor keeps the larger Social Security benefit. Medicare surcharges, estate taxes and state exemptions aren&rsquo;t modeled. State rules are simplified to one flat rate.</p>${figsFoot(ty)}<p class="legal">${LEGAL}</p>`;}
 
 /* ===================== DOOR 2 ===================== */
 const PRIOS=[{k:'legacy',n:'Legacy for my kids'},{k:'early',n:'Retire early'},{k:'charity',n:'Giving to charity'},{k:'lowtax',n:'Lowest lifetime tax'},{k:'hedge',n:'Hedge against higher tax rates'}];
@@ -436,7 +447,7 @@ function route(z,q){
  return {pre:q.deferral*preShare+q.employer,roth:q.deferral*(1-preShare)+rothO,taxable:taxO,preShare,outEff:out,rothO,backdoor};
 }
 function render2(animate){
- const q=readQ();S2.q=q;const z=sweetSpot(q);S2.z=z;
+ const q=readQ();S2.q=q;const z=sweetSpot(q);S2.z=z;renderFoot2(q);$('#f2Figs').textContent=figsLine(q.ty);
   const doAnim=animate&&S2.first||animate==='force';if(animate)S2.first=false;
  renderGauge(z,q,!!doAnim);renderPace(z,q);renderPath(!!doAnim);
  const ratio=(1-z.outNext)/(1-z.rateIn);
@@ -570,7 +581,7 @@ const PRESETS={
 $$('[data-preset]').forEach(b=>b.addEventListener('click',()=>{const P=PRESETS[b.dataset.preset];for(const k in P){if(k==='rank'){S2.rank=[...P.rank];continue;}
  if(k==='f2Filing'||k==='q_target'){setSeg(k,P[k]);continue;}const i=$('#'+k);if(!i)continue;i.value=typeof P[k]==='number'&&i.classList.contains('money')?P[k].toLocaleString('en-US'):P[k];}
  $('#q_rothShareO').textContent=$('#q_rothShare').value+'%';render2('force');}));
-$('#foot2').innerHTML=`<p>The sweet spot is the value at retirement, in today&rsquo;s dollars, of what can be withdrawn or converted each year without crossing the chosen bracket, after the standard deduction and taxable Social Security, plus QCDs from 70&frac12; (limit $111,000 per person in 2026), through the plan age. Withdrawals before 59&frac12; assume the 401(k) rule of 55 or 72(t) payments.</p><p>&ldquo;Next dollar&rdquo; spreads the projected pre-tax balance evenly over retirement to find the bracket it lands in. The $1,000 test invests the pre-tax route&rsquo;s tax savings in a taxable account (0.6% yearly drag, gains taxed at 15% plus state). Future brackets are assumed to rise with inflation; current law only.</p><p class="legal">${LEGAL}</p>`;
+function renderFoot2(q){$('#foot2').innerHTML=`<p>The sweet spot is the value at retirement, in today&rsquo;s dollars, of what can be withdrawn or converted each year without crossing the chosen bracket, after the standard deduction and taxable Social Security, plus QCDs from 70&frac12; (limit ${fmt$(TAX[q.ty].qcd)} per person in ${q.ty}), through the plan age. Withdrawals before 59&frac12; assume the 401(k) rule of 55 or 72(t) payments.</p><p>&ldquo;Next dollar&rdquo; spreads the projected pre-tax balance evenly over retirement to find the bracket it lands in. The $1,000 test invests the pre-tax route&rsquo;s tax savings in a taxable account (0.6% yearly drag, gains taxed at 15% plus state). Future brackets are assumed to rise with inflation; current law only.</p>${figsFoot(q.ty)}<p class="legal">${LEGAL}</p>`;}
 
 /* ===================== PRESENTATION ===================== */
 const EZ='cubic-bezier(.16,1,.3,1)';

@@ -78,6 +78,7 @@ select.in{appearance:none;font-family:var(--sans);background:#fff url("data:imag
 .seg button[aria-pressed="true"]{background:var(--green-900);color:#fff}
 .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
 .hint{font-size:11.5px;color:var(--ink-4);margin-top:3px}
+.figs-hint{margin:6px 0 10px;line-height:1.4}
 .rng{display:flex;align-items:center;gap:10px}
 .rng input{flex:1;accent-color:var(--green-700)}
 .rng output{font-family:var(--mono);font-size:13px;font-weight:500;color:var(--green-900);min-width:44px;text-align:right}
@@ -167,6 +168,8 @@ table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:13.5px}
 .note.warm{background:#fdf9ee;border-color:#eedfb5}
 .foot{margin:40px 0 50px;font-size:12px;color:var(--ink-3);border-top:1px solid var(--hair);padding-top:16px;max-width:110ch}
 .foot p+p{margin-top:6px}
+.foot .figs{margin-top:10px;color:var(--ink-2)}
+.foot .figs b{font-weight:600}
 .foot .legal{margin-top:14px;padding-top:12px;border-top:1px solid var(--hair);font-size:12.5px;color:var(--ink-2);letter-spacing:.01em}
 
 /* door 2 */
@@ -492,8 +495,9 @@ body.presenting{overflow:hidden}
    <div class="grp">
     <div class="row2">
      <div class="fld"><label>Filing</label><div class="seg" id="f1Filing"><button type="button" data-v="MFJ" aria-pressed="true">Married</button><button type="button" data-v="S" aria-pressed="false">Single</button></div></div>
-     <div class="fld"><label>Tax year</label><div class="seg" id="f1Year"><button type="button" data-v="2026" aria-pressed="false">2026</button><button type="button" data-v="2027" aria-pressed="true">2027</button></div></div>
+     <div class="fld"><label>Tax year</label><div class="seg" id="f1Year"></div></div>
     </div>
+    <div class="hint figs-hint" id="f1Figs" aria-live="polite"></div>
     <div class="row2">
      <div class="fld"><label>Your age</label><input class="in" id="ageA" inputmode="numeric" value="67"></div>
      <div class="fld spouse"><label>Spouse&rsquo;s age</label><input class="in" id="ageB" inputmode="numeric" value="65"></div>
@@ -619,8 +623,9 @@ body.presenting{overflow:hidden}
    <div class="grp">
     <div class="row2">
      <div class="fld"><label>Filing</label><div class="seg" id="f2Filing"><button type="button" data-v="MFJ" aria-pressed="true">Married</button><button type="button" data-v="S" aria-pressed="false">Single</button></div></div>
-     <div class="fld"><label>Tax year</label><div class="seg" id="f2Year"><button type="button" data-v="2026" aria-pressed="false">2026</button><button type="button" data-v="2027" aria-pressed="true">2027</button></div></div>
+     <div class="fld"><label>Tax year</label><div class="seg" id="f2Year"></div></div>
     </div>
+    <div class="hint figs-hint" id="f2Figs" aria-live="polite"></div>
     <div class="row2">
      <div class="fld"><label>Age today</label><input class="in" id="q_age" inputmode="numeric" value="38"></div>
      <div class="fld"><label>Retire at</label><input class="in" id="q_ret" inputmode="numeric" value="55"></div>
