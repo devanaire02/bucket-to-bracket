@@ -27,6 +27,9 @@ function setSeg(id,v){[...$('#'+id).children].forEach(x=>x.setAttribute('aria-pr
 $$('.money').forEach(i=>{i.addEventListener('blur',()=>{i.value=Math.round(money(i.value)).toLocaleString('en-US');});});
 $$('.in:not(.money)').forEach(i=>{if(/%$/.test(i.value))i.addEventListener('blur',()=>{i.value=(pctIn(i.value)*100).toFixed(1).replace(/\.0$/,'')+'%';});});
 
+/* The required disclaimer line; the year follows today's date. */
+const LEGAL=`Educational illustration · Not tax or investment advice · ${new Date().getFullYear()}`;
+
 /* ===== doors ===== */
 const pill=$('#doorPill');
 function placePill(){const b=$('.doors [aria-pressed="true"]');pill.style.left=b.offsetLeft+'px';pill.style.width=b.offsetWidth+'px';}
@@ -382,7 +385,7 @@ $('#annBasis').addEventListener('input',()=>$('#annBasisO').textContent=$('#annB
 $('#state').addEventListener('change',()=>{$('#otRow').style.display=$('#state').value==='OT'?'grid':'none';});
 function toggleSpouse(){const m=segV('f1Filing')==='MFJ';$$('#d1 .spouse').forEach(e=>e.style.visibility=m?'visible':'hidden');}
 
-$('#foot1').innerHTML=`<p>Educational illustration with simplified assumptions, not tax, legal or investment advice. Federal brackets, the standard deduction, the extra deduction at 65, the 2025&ndash;2028 senior deduction, capital gains rates, the 3.8% net investment income tax and Social Security taxation use published 2026 and 2027 figures. Later years assume brackets rise with inflation, the senior deduction ends after 2028, and the investment-tax and Social Security thresholds stay fixed.</p><p>Growth is a steady rate with no dividend drag. Required withdrawals use the IRS Uniform Lifetime Table on one combined IRA, starting at 73, or 75 for anyone born in 1960 or later. Conversion tax is paid from the taxable account. Taxable assets get a full step-up at the second death; the survivor keeps the larger Social Security benefit. Medicare surcharges, estate taxes and state exemptions aren&rsquo;t modeled. State rules are simplified to one flat rate.</p>`;
+$('#foot1').innerHTML=`<p>The math uses simplified assumptions. Federal brackets, the standard deduction, the extra deduction at 65, the 2025&ndash;2028 senior deduction, capital gains rates, the 3.8% net investment income tax and Social Security taxation use published 2026 and 2027 figures. Later years assume brackets rise with inflation, the senior deduction ends after 2028, and the investment-tax and Social Security thresholds stay fixed.</p><p>Growth is a steady rate with no dividend drag. Required withdrawals use the IRS Uniform Lifetime Table on one combined IRA, starting at 73, or 75 for anyone born in 1960 or later. Conversion tax is paid from the taxable account. Taxable assets get a full step-up at the second death; the survivor keeps the larger Social Security benefit. Medicare surcharges, estate taxes and state exemptions aren&rsquo;t modeled. State rules are simplified to one flat rate.</p><p class="legal">${LEGAL}</p>`;
 
 /* ===================== DOOR 2 ===================== */
 const PRIOS=[{k:'legacy',n:'Legacy for my kids'},{k:'early',n:'Retire early'},{k:'charity',n:'Giving to charity'},{k:'lowtax',n:'Lowest lifetime tax'},{k:'hedge',n:'Hedge against higher tax rates'}];
@@ -569,7 +572,7 @@ const PRESETS={
 $$('[data-preset]').forEach(b=>b.addEventListener('click',()=>{const P=PRESETS[b.dataset.preset];for(const k in P){if(k==='rank'){S2.rank=[...P.rank];continue;}
  if(k==='f2Filing'||k==='q_target'){setSeg(k,P[k]);continue;}const i=$('#'+k);if(!i)continue;i.value=typeof P[k]==='number'&&i.classList.contains('money')?P[k].toLocaleString('en-US'):P[k];}
  $('#q_rothShareO').textContent=$('#q_rothShare').value+'%';render2('force');}));
-$('#foot2').innerHTML=`<p>Educational illustration, not tax or investment advice. The sweet spot is the value at retirement, in today&rsquo;s dollars, of what can be withdrawn or converted each year without crossing the chosen bracket, after the standard deduction and taxable Social Security, plus QCDs from 70&frac12; (limit $111,000 per person in 2026), through the plan age. Withdrawals before 59&frac12; assume the 401(k) rule of 55 or 72(t) payments.</p><p>&ldquo;Next dollar&rdquo; spreads the projected pre-tax balance evenly over retirement to find the bracket it lands in. The $1,000 test invests the pre-tax route&rsquo;s tax savings in a taxable account (0.6% yearly drag, gains taxed at 15% plus state). Future brackets are assumed to rise with inflation; current law only.</p>`;
+$('#foot2').innerHTML=`<p>The sweet spot is the value at retirement, in today&rsquo;s dollars, of what can be withdrawn or converted each year without crossing the chosen bracket, after the standard deduction and taxable Social Security, plus QCDs from 70&frac12; (limit $111,000 per person in 2026), through the plan age. Withdrawals before 59&frac12; assume the 401(k) rule of 55 or 72(t) payments.</p><p>&ldquo;Next dollar&rdquo; spreads the projected pre-tax balance evenly over retirement to find the bracket it lands in. The $1,000 test invests the pre-tax route&rsquo;s tax savings in a taxable account (0.6% yearly drag, gains taxed at 15% plus state). Future brackets are assumed to rise with inflation; current law only.</p><p class="legal">${LEGAL}</p>`;
 
 /* ===================== PRESENTATION ===================== */
 const EZ='cubic-bezier(.16,1,.3,1)';
@@ -621,7 +624,7 @@ const STEPS1=[['Confirm the picture','Balances, cost basis and spending, checked
 const STEPS2=[['Check this year’s mix','How your 401(k) money splits between pre-tax and Roth today.','You and your advisor team'],['Set the split on purpose','The pre-tax or Roth choice lives in your plan’s payroll settings.','You'],['Plan the low-income years','Early retirement, a sabbatical or a job change opens low-cost conversions.','Your advisor team and CPA'],['Review every year','Income, goals and tax law move, and so does your sweet spot.','Your advisor team']];
 function nextHTML(door){const ST=door==='d1'?STEPS1:STEPS2;
  return `<div class="pv-steps"><svg aria-hidden="true"><path class="pv-thread" stroke="#c9b38a" stroke-width="1.2" fill="none"/></svg>${ST.map((s,i)=>`<div class="pv-step"><div class="n"><span class="pv-dia"></span><span class="t">0${i+1}</span></div><div class="card-in"><h4>${s[0]}</h4><p>${s[1]}</p><em>${s[2]}</em></div></div>`).join('')}</div>
- <div class="pv-save" id="pvSave"></div><div class="pv-cta"><button class="pv-nav prev" id="pvDone" type="button">Back to the full page</button></div>`;}
+ <div class="pv-save" id="pvSave"></div><div class="pv-cta"><button class="pv-nav prev" id="pvDone" type="button">Back to the full page</button></div><p class="pv-legal">${LEGAL}</p>`;}
 function fillSave(door){const box=pvEl.querySelector('.pv-slide.on #pvSave')||pvEl.querySelector('#pvSave');if(!box)return;
  if(door==='d1'){const r=S1.res[S1.strat],b=S1.res.tf,nm=STRATS.find(s=>s.k===S1.strat).name;
   const d=(x,y,lowGood)=>{const v=x-y;if(Math.abs(v)<1000)return 'Same as taxable first';return (lowGood?v<0:v>0)?`${fmtK(Math.abs(v))} better than taxable first`:`${fmtK(Math.abs(v))} worse than taxable first`;};
