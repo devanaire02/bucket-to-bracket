@@ -3,7 +3,9 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const NS='http://www.w3.org/2000/svg';
 const el=(t,a={},p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;};
-const C={tax:'#c8962b',taxL:'#e7c25e',ira:'#1f7a5c',iraL:'#3fa37f',roth:'#5b3fb8',rothL:'#8b74dd',ann:'#3f5f7f',annL:'#6d8cab',ss:'#a3b0a9',gain:'#e0b24a',red:'#c0392b',gold:'#d4a83a',ink:'#14221b',ink3:'#66746c',ink4:'#97a39c',hair:'#d6ded8',glass:'#8fa197'};
+/* Colors: A.A.I. blue and orange, bucket mapping B (warm means tax still owed). Keep in step with the --c-* tokens in shell.html.
+   tax = the taxable bucket (the key predates the remap); red = tax paid (burnt orange now); gold = "your line" and the sweet-spot line (navy ink now). */
+const C={tax:'#8fb3ea',taxL:'#bcd1f3',ira:'#f2a65e',iraL:'#f8cc9d',roth:'#2f5fe0',rothL:'#7fa2f2',ann:'#e6c49c',annL:'#f1dcc2',ss:'#bcc3d0',gain:'#7aa3e6',red:'#e0621e',gold:'#111a3a',ink:'#111a3a',ink3:'#5d6784',ink4:'#8a93ab',hair:'#dde2ec',glass:'#9aa3b8'};
 const fmtK=v=>{const a=Math.abs(v),s=v<0?'-':'';if(a>=1e6)return s+'$'+(a/1e6).toFixed(a>=1e7?1:2)+'M';if(a>=1e3)return s+'$'+(a>=1e5?Math.round(a/1e3):(a/1e3).toFixed(1).replace(/\.0$/,''))+'K';return s+'$'+Math.round(a);};
 const fmt$=v=>(v<0?'-$':'$')+Math.round(Math.abs(v)).toLocaleString('en-US');
 const pct=(v,d=0)=>(v*100).toFixed(d)+'%';
@@ -72,7 +74,7 @@ function readP(){
 function compute1(){S1.p=readP();const r={};for(const s of STRATS)r[s.k]=simulate(S1.p,s.k);S1.res=r;}
 
 /* ---------- income flow ---------- */
-const NAVY='#1d3a5c';
+const NAVY='#111a3a';
 const fsvg=$('#flow');
 const FL={W:880,H:560,top:30,bot:60,xL:190,nW:12,c0:374,c1:516,xR:700};
 const SRCS=[{k:'roth',n:'Tax-free',col:C.roth,segs:['roth']},{k:'taxable',n:'Taxable',col:C.tax,segs:['basis','gains']},{k:'annuity',n:'Annuity',col:C.ann,segs:['annBasis','annGain']},{k:'ira',n:'Tax-deferred',col:C.ira,segs:['conv','ira']},{k:'ss',n:'Social Security',col:C.ss,segs:['ssC','ssU']}];
@@ -132,12 +134,12 @@ function buildFlow(){
  FD.hatch=el('rect',{x:FL.c0,width:FL.c1-FL.c0,y:0,height:0,fill:'url(#gainHatch)'},FD.g.sale);
  FD.over=el('g',{},fsvg);
  SRCS.forEach(n=>{const g=FD.g[NODE_G[n.k]];FD.node[n.k]=el('rect',{x:FL.xL,width:FL.nW,y:0,height:0,fill:n.col,rx:1.5},g);
-  const t1=el('text',{x:FL.xL-12,'text-anchor':'end','font-family':'Source Serif 4','font-size':18,'font-weight':600,fill:C.ink},g);const t2=el('text',{x:FL.xL-12,'text-anchor':'end','font-family':'IBM Plex Mono','font-size':14.5,fill:C.ink3},g);FD.nlab[n.k]=[t1,t2];t1.textContent=n.n;});
+  const t1=el('text',{x:FL.xL-12,'text-anchor':'end','font-family':'Archivo','font-size':18,'font-weight':600,fill:C.ink},g);const t2=el('text',{x:FL.xL-12,'text-anchor':'end','font-family':'Archivo','font-size':14.5,fill:C.ink3},g);FD.nlab[n.k]=[t1,t2];t1.textContent=n.n;});
  DSTS.forEach(d=>{const g=FD.g[DST_G[d.k]];FD.dnode[d.k]=el('rect',{x:FL.xR,width:FL.nW,y:0,height:0,fill:d.col,rx:1.5},g);
-  const t1=el('text',{x:FL.xR+FL.nW+12,'font-family':'Source Serif 4','font-size':18,'font-weight':600,fill:C.ink},g);const t2=el('text',{x:FL.xR+FL.nW+12,'font-family':'IBM Plex Mono','font-size':14.5,fill:C.ink3},g);FD.dlab[d.k]=[t1,t2];t1.textContent=d.n;});
- FD.topCap=el('text',{'text-anchor':'middle','font-family':'IBM Plex Sans','font-size':13.5,fill:C.ink3,opacity:0},FD.g.sale);FD.topCap.textContent='Not counted as income';
- FD.colCap=el('text',{x:(FL.c0+FL.c1)/2,y:FL.H-30,'text-anchor':'middle','font-family':'IBM Plex Sans','font-size':13.5,fill:C.ink3},fsvg);FD.colCap.textContent='Counted as income';
- FD.colVal=el('text',{x:(FL.c0+FL.c1)/2,y:FL.H-8,'text-anchor':'middle','font-family':'Source Serif 4','font-size':19,'font-weight':600,fill:C.ink},fsvg);
+  const t1=el('text',{x:FL.xR+FL.nW+12,'font-family':'Archivo','font-size':18,'font-weight':600,fill:C.ink},g);const t2=el('text',{x:FL.xR+FL.nW+12,'font-family':'Archivo','font-size':14.5,fill:C.ink3},g);FD.dlab[d.k]=[t1,t2];t1.textContent=d.n;});
+ FD.topCap=el('text',{'text-anchor':'middle','font-family':'Archivo','font-size':13.5,fill:C.ink3,opacity:0},FD.g.sale);FD.topCap.textContent='Not counted as income';
+ FD.colCap=el('text',{x:(FL.c0+FL.c1)/2,y:FL.H-30,'text-anchor':'middle','font-family':'Archivo','font-size':13.5,fill:C.ink3},fsvg);FD.colCap.textContent='Counted as income';
+ FD.colVal=el('text',{x:(FL.c0+FL.c1)/2,y:FL.H-8,'text-anchor':'middle','font-family':'Archivo','font-size':19,'font-weight':600,fill:C.ink},fsvg);
  /* hover */
  const tip=$('#flowTip'),box=$('#flowBox');
  fsvg.addEventListener('mousemove',e=>{const t=e.target.closest('.rib');if(!t){fsvg.classList.remove('hovering');tip.style.opacity=0;return;}
@@ -147,24 +149,26 @@ function buildFlow(){
   else{const [s,d]=key.slice(2).split('>');h=`<b>${SEGS[s].short} → ${DSTS.find(x=>x.k===d).n}</b><div class="r"><span>Amount</span><span>${fmt$(amt)}</span></div>`;}
   tip.innerHTML=h;const r=box.getBoundingClientRect();tip.style.opacity=1;tip.style.left=Math.min(r.width-220,e.clientX-r.left+14)+'px';tip.style.top=(e.clientY-r.top+14)+'px';});
  fsvg.addEventListener('mouseleave',()=>{fsvg.classList.remove('hovering');tip.style.opacity=0;});
- $('#flowLegend').innerHTML=`<span><i style="background:${C.ink};height:2px;border-radius:0"></i>Bracket lines</span><span><i style="background:${C.gold};height:3px;border-radius:0"></i>Your line</span><span><i style="background:repeating-linear-gradient(45deg,${C.tax} 0 3px,#f0d79a 3px 5px)"></i>Taxed as capital gains</span>`;
+ $('#flowLegend').innerHTML=`<span><i style="background:${C.ink};height:2px;border-radius:0"></i>Bracket lines</span><span><i style="background:${C.gold};height:3px;border-radius:0"></i>Your line</span><span><i style="background:repeating-linear-gradient(45deg,${C.tax} 0 3px,#dce8fa 3px 5px)"></i>Taxed as capital gains</span>`;
  FD.built=true;}
 function drawBands(g,S){
  const b=FD.bands;b.innerHTML='';const o=FD.over;o.innerHTML='';const y=g.y,T=TAX[S1.p.ty][y.filing],ded=y.ded,k=S.k;
  const Y=v=>S.colBot-v*k,cx0=FL.c0,cx1=FL.c1,w=cx1-cx0;const lines=[ded,...T.br.map(x=>x+ded)];const labels=['0%','10%','12%','22%','24%','32%','35%','37%'];
- el('rect',{x:cx0,y:S.colTop,width:w,height:S.colBot-S.colTop,fill:'#f4f7f5',stroke:C.hair,'stroke-width':1},b);
+ el('rect',{x:cx0,y:S.colTop,width:w,height:S.colBot-S.colTop,fill:'#f5f7fb',stroke:C.hair,'stroke-width':1},b);
  let prev=0,lastLab=1e9,lastR=1e9;const wl=el('g',{'clip-path':'url(#fillClip)'},o);
  lines.concat([S.mC]).forEach((v,i)=>{const vv=Math.min(v,S.mC);if(prev>=S.mC)return;const y0=Y(vv),y1=Y(prev);
-  if(i%2===1)el('rect',{x:cx0,y:y0,width:w,height:y1-y0,fill:'#e9efeb'},b);
-  const mid=(y0+y1)/2+4.5;if(y1-y0>=15&&Math.abs(lastLab-mid)>=15){lastLab=mid;el('text',{x:cx0+10,y:mid,'font-family':'IBM Plex Mono','font-size':13.5,'font-weight':500,fill:'rgba(20,34,27,.5)'},b).textContent=labels[i];
-   el('text',{x:cx0+10,y:mid,'font-family':'IBM Plex Mono','font-size':13.5,'font-weight':500,fill:'rgba(255,255,255,.9)'},wl).textContent=labels[i];}
-  if(v<S.mC){el('line',{x1:cx0,x2:cx1,y1:y0,y2:y0,stroke:'rgba(20,34,27,.28)','stroke-width':1,'stroke-dasharray':'3 4'},o);
-   if(Math.abs(lastR-y0)>=15&&i>0){lastR=y0;el('text',{x:cx1-8,y:y0-4,'text-anchor':'end','font-family':'IBM Plex Mono','font-size':11,fill:'rgba(20,34,27,.5)'},b).textContent=fmtK(v);
-    el('text',{x:cx1-8,y:y0-4,'text-anchor':'end','font-family':'IBM Plex Mono','font-size':11,fill:'rgba(255,255,255,.85)'},wl).textContent=fmtK(v);}}
+  if(i%2===1)el('rect',{x:cx0,y:y0,width:w,height:y1-y0,fill:'#ebeff6'},b);
+  const mid=(y0+y1)/2+4.5;if(y1-y0>=15&&Math.abs(lastLab-mid)>=15){lastLab=mid;el('text',{x:cx0+10,y:mid,'font-family':'Archivo','font-size':13.5,'font-weight':500,fill:'rgba(17,26,58,.5)'},b).textContent=labels[i];
+   el('text',{x:cx0+10,y:mid,'font-family':'Archivo','font-size':13.5,'font-weight':500,fill:'rgba(255,255,255,.9)'},wl).textContent=labels[i];}
+  if(v<S.mC){el('line',{x1:cx0,x2:cx1,y1:y0,y2:y0,stroke:'rgba(17,26,58,.28)','stroke-width':1,'stroke-dasharray':'3 4'},o);
+   if(Math.abs(lastR-y0)>=15&&i>0&&Math.abs(v-(y.top+ded))>1){lastR=y0;el('text',{x:cx1-8,y:y0-4,'text-anchor':'end','font-family':'Archivo','font-size':11,fill:'rgba(17,26,58,.5)'},b).textContent=fmtK(v);
+    el('text',{x:cx1-8,y:y0-4,'text-anchor':'end','font-family':'Archivo','font-size':11,fill:'rgba(255,255,255,.85)'},wl).textContent=fmtK(v);}}
   prev=v;});
  const tv=y.top+ded,tyy=Y(tv);
  el('line',{x1:cx0-12,x2:cx1+12,y1:tyy,y2:tyy,stroke:C.gold,'stroke-width':2.6},o);
- el('text',{x:cx0-16,y:tyy+5,'text-anchor':'end','font-family':'Source Serif 4','font-size':15,'font-weight':600,fill:'#8a6410',stroke:'#fff','stroke-width':4,'paint-order':'stroke'},o).textContent=`Top of ${pct(S1.p.target)}`;
+ el('circle',{cx:cx0-12,cy:tyy,r:3.6,fill:C.gold},o);
+ el('text',{x:cx0-20,y:tyy+5,'text-anchor':'end','font-family':'Archivo','font-size':15,'font-weight':600,fill:C.ink,stroke:'#fff','stroke-width':4,'paint-order':'stroke'},o).textContent=`Top of ${pct(S1.p.target)}`;
+ el('text',{x:cx1+18,y:tyy+5,'font-family':'Archivo','font-size':13,'font-weight':600,fill:C.ink,stroke:'#fff','stroke-width':4,'paint-order':'stroke'},o).textContent=fmtK(tv);
 }
 function applyGeom(g,S){
  const a=g.a;
@@ -287,7 +291,7 @@ const INC=[{k:'ss',name:'Social Security',col:C.ss},{k:'ira',name:'IRA withdrawa
 function riverData(k){const r=S1.res[k];const ys=r.years;const pts=ys.map(y=>({age:y.ageA,V:y.startBal.V,I:y.startBal.I,R:y.startBal.R,A:y.startBal.A}));const L=ys[ys.length-1];pts.push({age:L.ageA+1,V:L.growBal.V,I:L.growBal.I,R:L.growBal.R,A:L.growBal.A});return pts;}
 function niceMax(v){const e=Math.pow(10,Math.floor(Math.log10(v||1)));const m=v/e;const n=m<=1?1:m<=2?2:m<=2.5?2.5:m<=5?5:10;return n*e;}
 function renderRiver(){
- RV.r=S1.river==='inc'?50:18;const s=$('#river');s.innerHTML='';const W=RV.W,H=RV.H,l=RV.l,r=RV.r,t=RV.t,b=RV.b;const k=S1.strat;
+ RV.r=S1.river==='inc'?50:18;const s=$('#river');s.innerHTML='';s.setAttribute('viewBox',`0 0 ${RV.W} ${RV.H}`);const W=RV.W,H=RV.H,l=RV.l,r=RV.r,t=RV.t,b=RV.b;const k=S1.strat;
  const lg=$('#riverLegend');lg.innerHTML=(S1.river==='bal'?SERIES.slice().reverse():INC).map(x=>`<span><i style="background:${x.col}"></i>${x.name}</span>`).join('')+(S1.river==='inc'?`<span><i style="background:${C.gold};height:3px"></i>Your line</span><span><i style="background:${C.ink};height:1px;opacity:.5"></i>Top of each bracket</span>`:'');
  if(S1.river==='bal'){
   const all=STRATS.map(x=>riverData(x.k));let mx=0;all.forEach(a=>a.forEach(p=>mx=Math.max(mx,p.V+p.I+p.R+p.A)));mx=niceMax(mx*1.04);
@@ -317,10 +321,10 @@ function renderRiver(){
     if(val>mx){prevIn=false;return;}const v=Y(val);d+=(prevIn?' L':' M')+`${X(i)-bw/2},${v} L${X(i)+bw/2},${v}`;prevIn=true;lastV=i===n-1?v:null;});
    if(!d)return;el('path',{d,stroke:C.ink,'stroke-width':1,opacity:j===tIdx?0:.32,fill:'none'},bl);
    const txt=Math.round(RATES[j]*100)+'%';
-   cut.forEach(c=>{const tx=el('text',{x:X(c.i)+bw/2-5,y:c.v-4,'text-anchor':'end','font-family':'IBM Plex Mono','font-size':10.5,'font-weight':j===tIdx?600:400,fill:j===tIdx?'#8a6410':C.ink3,stroke:'#fff','stroke-width':3,'paint-order':'stroke'},bl);tx.textContent=txt;});
+   cut.forEach(c=>{const tx=el('text',{x:X(c.i)+bw/2-5,y:c.v-4,'text-anchor':'end','font-family':'Archivo','font-size':10.5,'font-weight':j===tIdx?600:400,fill:j===tIdx?C.ink:C.ink3,stroke:'#fff','stroke-width':3,'paint-order':'stroke'},bl);tx.textContent=txt;});
    if(lastV!=null)labs.push({v:lastV,txt,on:j===tIdx});});
   labs.sort((a,b)=>b.v-a.v);for(let i=1;i<labs.length;i++)if(labs[i-1].v-labs[i].v<13)labs[i].v=labs[i-1].v-13;
-  labs.forEach(o=>{const tx=el('text',{x:W-r+7,y:o.v+4,'font-family':'IBM Plex Mono','font-size':11,'font-weight':o.on?600:400,fill:o.on?'#8a6410':C.ink3},bl);tx.textContent=o.txt;});
+  labs.forEach(o=>{const tx=el('text',{x:W-r+7,y:o.v+4,'font-family':'Archivo','font-size':11,'font-weight':o.on?600:400,fill:o.on?C.ink:C.ink3},bl);tx.textContent=o.txt;});
   let d='';ys.forEach((y,i)=>{const v=Y(y.top+y.ded);d+=(i?' L':'M')+`${X(i)-bw/2},${v} L${X(i)+bw/2},${v}`;});
   el('path',{d,stroke:C.gold,'stroke-width':2.4,fill:'none'},s);
   deathMark(s,i=>X(i)-bw/2,ys.map(y=>y.ageA),Y(mx));
@@ -328,12 +332,12 @@ function renderRiver(){
  }
 }
 function axes(s,mx,Y,ages,X){const W=RV.W,l=RV.l,r=RV.r,H=RV.H,b=RV.b;const g=el('g',{},s);
- for(let i=0;i<=4;i++){const v=mx*i/4,y=Y(v);el('line',{x1:l,x2:W-r,y1:y,y2:y,stroke:i?'#e3e9e5':'#b9c4bd','stroke-width':1},g);const t=el('text',{x:l-10,y:y+4,'text-anchor':'end','font-family':'IBM Plex Mono','font-size':11.5,fill:C.ink3},g);t.textContent=fmtK(v);}
- ages.forEach((a,i)=>{if(a%5===0){const t=el('text',{x:X(i),y:H-b+20,'text-anchor':'middle','font-family':'IBM Plex Mono','font-size':11.5,fill:C.ink3},g);t.textContent=a;}});
- const t=el('text',{x:W-r,y:H-6,'text-anchor':'end','font-family':'IBM Plex Sans','font-size':11.5,fill:C.ink4},g);t.textContent='Your age';}
+ for(let i=0;i<=4;i++){const v=mx*i/4,y=Y(v);el('line',{x1:l,x2:W-r,y1:y,y2:y,stroke:i?'#e9edf4':'#c7cedc','stroke-width':1},g);const t=el('text',{x:l-10,y:y+4,'text-anchor':'end','font-family':'Archivo','font-size':11.5,fill:C.ink3},g);t.textContent=fmtK(v);}
+ ages.forEach((a,i)=>{if(a%5===0){const t=el('text',{x:X(i),y:H-b+20,'text-anchor':'middle','font-family':'Archivo','font-size':11.5,fill:C.ink3},g);t.textContent=a;}});
+ const t=el('text',{x:W-r,y:H-6,'text-anchor':'end','font-family':'Archivo','font-size':11.5,fill:C.ink4},g);t.textContent='Your age';}
 function deathMark(s,X,ages,ytop){const fd=S1.res[S1.strat].firstDeathAge;if(!fd||!S1.p.married)return;const i=ages.indexOf(fd);if(i<0)return;const x=X(i);
  el('line',{x1:x,x2:x,y1:ytop,y2:RV.H-RV.b,stroke:C.ink,'stroke-width':1,'stroke-dasharray':'4 4',opacity:.5},s);
- const t=el('text',{x:x+6,y:ytop+14,'font-family':'IBM Plex Sans','font-size':12,fill:C.ink},s);t.textContent='Survivor files single';}
+ const t=el('text',{x:x+6,y:ytop+14,'font-family':'Archivo','font-size':12,fill:C.ink},s);t.textContent='Survivor files single';}
 function hover(s,n,X,html,bars){const wrap=$('#riverWrap'),tip=$('#riverTip');const ov=el('rect',{x:RV.l,y:RV.t,width:RV.W-RV.l-RV.r,height:RV.H-RV.t-RV.b,fill:'transparent'},s);
  const ln=el('line',{y1:RV.t,y2:RV.H-RV.b,stroke:C.ink,'stroke-width':1,opacity:0},s);
  const mv=e=>{const pt=s.getBoundingClientRect();const x=(e.clientX-pt.left)/pt.width*RV.W;let best=0,bd=1e9;for(let i=0;i<n;i++){const dd=Math.abs(X(i)-x);if(dd<bd){bd=dd;best=i;}}
@@ -361,7 +365,7 @@ function renderPer(){
 seg('perView',v=>{S1.per=v;renderPer();});
 function renderHeirs(){
  const box=$('#heirs');const R=S1.res;let mx=0;STRATS.forEach(s=>{const L=R[s.k].legacy;mx=Math.max(mx,L.total+L.heirTax);});
- box.innerHTML=STRATS.map(s=>{const L=R[s.k].legacy;const segs=[[L.taxable,C.tax,'Taxable'],[L.roth,C.roth,'Roth'],[L.ira,C.ira,'IRA after their tax'],[L.annuity,C.ann,'Annuity after their tax'],[L.heirTax,'repeating-linear-gradient(135deg,#c0392b 0 5px,#e07a6d 5px 9px)','Heirs\u2019 tax']];
+ box.innerHTML=STRATS.map(s=>{const L=R[s.k].legacy;const segs=[[L.taxable,C.tax,'Taxable'],[L.roth,C.roth,'Roth'],[L.ira,C.ira,'IRA after their tax'],[L.annuity,C.ann,'Annuity after their tax'],[L.heirTax,'repeating-linear-gradient(135deg,#e0621e 0 5px,#f4a77a 5px 9px)','Heirs\u2019 tax']];
   return `<div class="hrow${s.k===S1.strat?' sel':''}" data-k="${s.k}"><div class="hn">${s.name}</div><div class="htrk">${segs.map(([v,c,n])=>v>0?`<i title="${n}: ${fmtK(v)}" style="background:${c}" data-w="${v/mx*100}"></i>`:'').join('')}</div><div class="hv"><b>${fmtK(L.total)}</b><span>their tax ${fmtK(L.heirTax)}</span></div></div>`;}).join('');
  requestAnimationFrame(()=>$$('#heirs i').forEach(i=>i.style.width=i.dataset.w+'%'));
  $$('#heirs .hrow').forEach(r=>r.addEventListener('click',()=>selectStrat(r.dataset.k)));
@@ -419,13 +423,13 @@ function renderGauge(z,q,animate){
   if(animate){fill.style.transition='none';fill.style.width='0';const ov=row.querySelector('.over');if(ov){ov.style.transition='none';ov.style.width='0';}void fill.offsetWidth;fill.style.transition='';if(ov)ov.style.transition='';requestAnimationFrame(()=>requestAnimationFrame(set));}else set();});
  const nextRate=RATES[RATES.indexOf(q.target)+1]||.37;
  $('#gaugeSub').textContent=`Projected at ${q.retireAge}, in today’s dollars`;
- $('#gaugeFoot').innerHTML=z.pre<=z.sweet?`The gold line is the most pre-tax money you could take out or convert at ${pct(q.target)} or less from ${q.retireAge} to ${q.planAge}. You’re on pace for ${Math.round(z.pre/z.sweet*100)}% of it.`:`Past the gold line, pre-tax dollars come out at ${pct(nextRate)} or more. The striped part is the overshoot.`;
+ $('#gaugeFoot').innerHTML=z.pre<=z.sweet?`The dark line is the most pre-tax money you could take out or convert at ${pct(q.target)} or less from ${q.retireAge} to ${q.planAge}. You’re on pace for ${Math.round(z.pre/z.sweet*100)}% of it.`:`Past the gold line, pre-tax dollars come out at ${pct(nextRate)} or more. The striped part is the overshoot.`;
 }
 function renderPace(z,q){const box=$('#pace');if(!box)return;const lim=TAX[q.ty].k401+(q.age>=50?TAX[q.ty].catchup:0);const now=q.deferral*(1-q.rothShare);const need=Math.max(0,z.pacePerYear);
  const mx=Math.max(now,need,lim)*1.08||1;const P=v=>Math.min(100,v/mx*100)+'%';
  box.innerHTML=`<h4>Your pre-tax deferrals each year</h4><div class="prow"><span>Today</span><span class="ptrk"><i style="background:${C.ira}" data-w="${P(now)}"></i><span class="lim" style="left:${P(lim)}"></span></span><span class="pv2">${fmtK(now)}</span></div>
  <div class="prow"><span>Pace for the sweet spot</span><span class="ptrk"><i style="background:${C.gold}" data-w="${P(need)}"></i><span class="lim" style="left:${P(lim)}"></span></span><span class="pv2">${z.pacePerYear<=0?'Reached':fmtK(need)}</span></div>
- <div style="font-size:11.5px;color:var(--ink-3);margin-top:4px">On top of your employer&rsquo;s ${fmtK(q.employer)}. Dashed line: the ${fmtK(lim)} deferral limit.</div>`;
+ <div style="font-size:calc(11.5px*var(--fs));color:var(--ink-3);margin-top:4px">On top of your employer&rsquo;s ${fmtK(q.employer)}. Dashed line: the ${fmtK(lim)} deferral limit.</div>`;
  requestAnimationFrame(()=>requestAnimationFrame(()=>box.querySelectorAll('.ptrk i').forEach(i=>i.style.width=i.dataset.w)));}
 function renderNext(rt,q){
  const now0={pre:q.deferral*(1-q.rothShare)+q.employer,roth:q.deferral*q.rothShare,taxable:q.otherSave};const sug={pre:rt.pre,roth:rt.roth,taxable:rt.taxable};
@@ -467,7 +471,7 @@ function render2(animate){
   <div class="rio-row"><div class="top"><span>Tax skipped today, per pre-tax dollar</span><b class="num">${pctS(z.rateIn)}</b></div><div class="trk"><i style="width:0;background:${C.ira}" data-w="${z.rateIn/.5*100}"></i></div></div>
   <div class="rio-row"><div class="top"><span>Tax on the way out, next dollar</span><b class="num">${pctS(z.outNext)}</b></div><div class="trk"><i style="width:0;background:${C.gold}" data-w="${z.outNext/.5*100}"></i></div></div>
   <div class="rio-row"><div class="top"><span>Average if you fill to the sweet spot</span><b class="num">${pctS(z.avgOut)}</b></div><div class="trk"><i style="width:0;background:${C.taxL}" data-w="${z.avgOut/.5*100}"></i></div></div>
-  <div style="border-top:1px dashed var(--hair);padding-top:12px;font-size:12.5px;color:var(--ink-3)">$1,000 of deferral today, spendable at ${ret} in today&rsquo;s dollars</div>
+  <div class="rio-cap">$1,000 of deferral today, spendable at ${ret} in today&rsquo;s dollars</div>
   <div class="rio-row"><div class="top"><span>Pre-tax, tax savings invested</span><b class="num">${fmt$(pre1)}</b></div><div class="trk"><i style="width:0;background:${C.ira}" data-w="${pre1/mx1*100}"></i></div></div>
   <div class="rio-row"><div class="top"><span>Roth</span><b class="num">${fmt$(roth1)}</b></div><div class="trk"><i style="width:0;background:${C.roth}" data-w="${roth1/mx1*100}"></i></div></div>`;
  requestAnimationFrame(()=>$$('#rio i').forEach(i=>i.style.width=Math.min(100,i.dataset.w)+'%'));
@@ -510,36 +514,36 @@ function renderPath(animate){
  const q=S2.q,z=S2.z;if(!q||!z)return;const ps={sweet:savePath(q,z,'sweet'),today:savePath(q,z,'today')};S2.paths=ps;const p=ps[PTH.mode],o=ps[PTH.mode==='sweet'?'today':'sweet'];
  const s=$('#pathSvg');s.innerHTML='';const {W,H,l,r,t,mid,b2,b}=PTH;const n=p.n;
  $('#pathTitle').textContent=pathHead();
- $('#pathLegend').innerHTML=[['Employer match',C.iraL],['Pre-tax deferrals',C.ira],['Roth deferrals',C.roth],['Taxable savings',C.tax]].map(x=>`<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('')+`<span><i style="background:repeating-linear-gradient(45deg,${C.tax} 0 3px,#f3dfa8 3px 6px)"></i>Tax saved by pre-tax, invested</span><span><i style="background:${C.gold};height:3px;border-radius:0"></i>Sweet spot for pre-tax</span>`;
- if(!n){s.innerHTML='';const tx=el('text',{x:W/2,y:H/2,'text-anchor':'middle','font-family':'Source Serif 4','font-size':18,fill:C.ink3},s);tx.textContent='Already at retirement age: nothing left to save toward.';$('#pathSum').innerHTML='';return;}
- const defs=el('defs',{},s);const pat=el('pattern',{id:'pthHatch',width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);el('rect',{width:6,height:6,fill:'#f3dfa8'},pat);el('rect',{width:3,height:6,fill:C.tax},pat);
+ $('#pathLegend').innerHTML=[['Employer match',C.iraL],['Pre-tax deferrals',C.ira],['Roth deferrals',C.roth],['Taxable savings',C.tax]].map(x=>`<span><i style="background:${x[1]}"></i>${x[0]}</span>`).join('')+`<span><i style="background:repeating-linear-gradient(45deg,${C.tax} 0 3px,#dce8fa 3px 6px)"></i>Tax saved by pre-tax, invested</span><span><i style="background:${C.gold};height:3px;border-radius:0"></i>Sweet spot for pre-tax</span>`;
+ if(!n){s.innerHTML='';const tx=el('text',{x:W/2,y:H/2,'text-anchor':'middle','font-family':'Archivo','font-size':18,fill:C.ink3},s);tx.textContent='Already at retirement age: nothing left to save toward.';$('#pathSum').innerHTML='';return;}
+ const defs=el('defs',{},s);const pat=el('pattern',{id:'pthHatch',width:6,height:6,patternUnits:'userSpaceOnUse',patternTransform:'rotate(45)'},defs);el('rect',{width:6,height:6,fill:'#dce8fa'},pat);el('rect',{width:3,height:6,fill:C.tax},pat);
  const bw=(W-l-r)/n,XL=i=>l+bw*i,XC=i=>l+bw*(i+.5);
  /* scales shared by both paths so the toggle compares like for like */
  let topMx=0,barMx=0;[ps.sweet,ps.today].forEach(pp=>{topMx=Math.max(topMx,pp.start.P+pp.start.R+pp.start.T);pp.yrs.forEach(y=>{topMx=Math.max(topMx,y.P+y.R+y.T);barMx=Math.max(barMx,y.em+y.pre+y.roth+y.oth+y.saved);});});
  const sweetIn=z.sweet<=topMx*1.6;if(sweetIn)topMx=Math.max(topMx,z.sweet);topMx=niceMax(topMx*1.04);barMx=niceMax(barMx*1.06||1);
  const Yt=v=>mid-(mid-t)*v/topMx,Yb=v=>(H-b)-((H-b)-b2)*v/barMx;
  /* year off column */
- p.yrs.forEach((y,i)=>{if(!y.off)return;el('rect',{x:XL(i),y:t,width:bw,height:H-b-t,fill:'#eef2ef'},s);const tx=el('text',{x:XC(i),y:t-10,'text-anchor':'middle','font-family':'IBM Plex Sans','font-size':12,fill:C.ink3},s);tx.textContent='Year off';});
+ p.yrs.forEach((y,i)=>{if(!y.off)return;el('rect',{x:XL(i),y:t,width:bw,height:H-b-t,fill:'#eef1f7'},s);const tx=el('text',{x:XC(i),y:t-10,'text-anchor':'middle','font-family':'Archivo','font-size':12,fill:C.ink3},s);tx.textContent='Year off';});
  /* gridlines + axes */
  const ax=el('g',{},s);
- [[topMx,Yt,t,mid],[barMx,Yb,b2,H-b]].forEach(([mx,Y])=>{for(let k=0;k<=2;k++){const v=mx*k/2,yy=Y(v);el('line',{x1:l,x2:W-r,y1:yy,y2:yy,stroke:k?'#e6ebe8':'#b9c4bd','stroke-width':1},ax);const tx=el('text',{x:l-10,y:yy+4,'text-anchor':'end','font-family':'IBM Plex Mono','font-size':11,fill:C.ink3},ax);tx.textContent=fmtK(v);}});
- const lbl=(x,y,txt,anchor='start')=>{const tx=el('text',{x,y,'text-anchor':anchor,'font-family':'IBM Plex Sans','font-size':12.5,'font-weight':600,fill:C.ink},ax);tx.textContent=txt;return tx;};
+ [[topMx,Yt,t,mid],[barMx,Yb,b2,H-b]].forEach(([mx,Y])=>{for(let k=0;k<=2;k++){const v=mx*k/2,yy=Y(v);el('line',{x1:l,x2:W-r,y1:yy,y2:yy,stroke:k?'#e9edf4':'#c7cedc','stroke-width':1},ax);const tx=el('text',{x:l-10,y:yy+4,'text-anchor':'end','font-family':'Archivo','font-size':11,fill:C.ink3},ax);tx.textContent=fmtK(v);}});
+ const lbl=(x,y,txt,anchor='start')=>{const tx=el('text',{x,y,'text-anchor':anchor,'font-family':'Archivo','font-size':12.5,'font-weight':600,fill:C.ink},ax);tx.textContent=txt;return tx;};
  lbl(l+2,t-12,'What it grows to');lbl(l+2,b2-12,'What you save each year');
- const step=n>24?5:n>12?2:1;p.yrs.forEach((y,i)=>{if((y.age-q.age)%step&&i!==n-1)return;const tx=el('text',{x:XC(i),y:H-b+18,'text-anchor':'middle','font-family':'IBM Plex Mono','font-size':11,fill:C.ink3},ax);tx.textContent=y.age;});
- const ta=el('text',{x:W-r,y:H-6,'text-anchor':'end','font-family':'IBM Plex Sans','font-size':11.5,fill:C.ink4},ax);ta.textContent='Your age';
+ const step=n>24?5:n>12?2:1;p.yrs.forEach((y,i)=>{if((y.age-q.age)%step&&i!==n-1)return;const tx=el('text',{x:XC(i),y:H-b+18,'text-anchor':'middle','font-family':'Archivo','font-size':11,fill:C.ink3},ax);tx.textContent=y.age;});
+ const ta=el('text',{x:W-r,y:H-6,'text-anchor':'end','font-family':'Archivo','font-size':11.5,fill:C.ink4},ax);ta.textContent='Your age';
  /* balances: stacked areas, pre-tax at the bottom */
  const LAY=[['P',C.ira],['R',C.roth],['T',C.tax]];const areas=LAY.map(x=>el('path',{fill:x[1],opacity:.88},s));
  /* sweet spot line */
  if(sweetIn){const yy=Yt(z.sweet);el('line',{x1:l,x2:W-r,y1:yy,y2:yy,stroke:C.gold,'stroke-width':2.2,'stroke-dasharray':'7 5'},s);
-  el('text',{x:l+8,y:yy-7,'font-family':'Source Serif 4','font-size':13.5,'font-weight':600,fill:'#8a6410',stroke:'#fff','stroke-width':3.5,'paint-order':'stroke'},s).textContent=`Sweet spot for pre-tax, ${fmtK(z.sweet)}`;}
- else{el('text',{x:W-r,y:t-12,'text-anchor':'end','font-family':'Source Serif 4','font-size':13.5,'font-weight':600,fill:'#8a6410'},s).textContent=`Sweet spot for pre-tax: ${fmtK(z.sweet)}, above this scale`;}
+  el('text',{x:l+8,y:yy-7,'font-family':'Archivo','font-size':13.5,'font-weight':600,fill:C.ink,stroke:'#fff','stroke-width':3.5,'paint-order':'stroke'},s).textContent=`Sweet spot for pre-tax, ${fmtK(z.sweet)}`;}
+ else{el('text',{x:W-r,y:t-12,'text-anchor':'end','font-family':'Archivo','font-size':13.5,'font-weight':600,fill:C.ink},s).textContent=`Sweet spot for pre-tax: ${fmtK(z.sweet)}, above this scale`;}
  /* savings bars */
  const SEGS2=[['em',C.iraL],['pre',C.ira],['roth',C.roth],['oth',C.tax],['saved','url(#pthHatch)']];
  const bars=p.yrs.map(()=>SEGS2.map(x=>el('rect',{x:0,width:Math.max(1,bw*.7),fill:x[1],y:Yb(0),height:0},s)));
  /* switch marker */
  if(PTH.mode==='sweet'&&p.sw!=null&&p.sw>q.age){const i=p.sw-q.age,x=XL(i);el('line',{x1:x,x2:x,y1:t-2,y2:H-b,stroke:C.ink,'stroke-width':1.2,'stroke-dasharray':'4 4',opacity:.55},s);
-  const tx=el('text',{x:x+6,y:t+14,'font-family':'IBM Plex Sans','font-size':12.5,'font-weight':600,fill:C.ink,stroke:'#fff','stroke-width':3.5,'paint-order':'stroke'},s);tx.textContent=`${p.sw}: pre-tax is on track, switch to Roth`;}
- const retT=el('text',{x:W-r,y:b2-12,'text-anchor':'end','font-family':'IBM Plex Sans','font-size':12,fill:C.ink3},s);retT.textContent=`Saving stops at ${q.retireAge}`;
+  const tx=el('text',{x:x+6,y:t+14,'font-family':'Archivo','font-size':12.5,'font-weight':600,fill:C.ink,stroke:'#fff','stroke-width':3.5,'paint-order':'stroke'},s);tx.textContent=`${p.sw}: pre-tax is on track, switch to Roth`;}
+ const retT=el('text',{x:W-r,y:b2-12,'text-anchor':'end','font-family':'Archivo','font-size':12,fill:C.ink3},s);retT.textContent=`Saving stops at ${q.retireAge}`;
  const draw=d=>{const pts=[d.start,...d.yrs];const xs=[l,...d.yrs.map((_,i)=>l+bw*(i+1))];let base=pts.map(()=>0);
   LAY.forEach(([k],li)=>{const top=pts.map((pt,i)=>base[i]+pt[k]);let dd=`M${xs[0]},${Yt(top[0])}`;for(let i=1;i<xs.length;i++)dd+=` L${xs[i]},${Yt(top[i])}`;for(let i=xs.length-1;i>=0;i--)dd+=` L${xs[i]},${Yt(base[i])}`;areas[li].setAttribute('d',dd+'Z');base=top;});
   d.yrs.forEach((y,i)=>{let acc=0;SEGS2.forEach(([k],j)=>{const rc=bars[i][j],v=y[k];rc.setAttribute('x',XC(i)-bw*.35);rc.setAttribute('y',Yb(acc+v));rc.setAttribute('height',Math.max(0,Yb(acc)-Yb(acc+v)));acc+=v;});});};
@@ -594,8 +598,7 @@ function pvDrain(){if(!PV.on){pvQ=null;return;}if(pvQ&&pvSettled()){const f=pvQ;
 const pvIc=(p,s=14)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const PV={on:false,i:0,busy:false,slides:[],moved:[],scroll:0,door:'d1',bk:0};
 const pvEl=document.createElement('div');pvEl.id='pv';pvEl.className='pv';pvEl.setAttribute('aria-hidden','true');pvEl.setAttribute('role','region');pvEl.setAttribute('aria-label','Presentation');
-pvEl.innerHTML=`<div class="pv-amb" aria-hidden="true"><i style="left:9%;opacity:.12;animation-delay:-3s"></i><i style="left:26%;opacity:.08;animation-delay:-16s;animation-duration:44s"></i><i style="left:48%;opacity:.12;animation-delay:-9s"></i><i style="left:68%;opacity:.08;animation-delay:-24s;animation-duration:40s"></i><i style="left:87%;opacity:.12;animation-delay:-12s"></i></div>
- <header class="pv-top"><div class="pv-brand">A.A.I. <span>Research Intelligence</span></div>
+pvEl.innerHTML=`<header class="pv-top"><div class="pv-brand">A.A.I. <span>Research Intelligence</span></div>
   <button class="pv-chip" id="pvChip" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Change the situation"></button>
   <div class="pv-tools"><button class="pv-tool opt" id="pvNotesBtn" type="button" aria-pressed="false" title="Presenter notes (N)">Notes</button><button class="pv-tool opt" id="pvFull" type="button" title="Full screen (F)">Full screen</button><button class="pv-tool pv-exit" id="pvExit" type="button" title="Back to the page (Esc)">Exit</button></div>
   <div class="pv-pop" id="pvPop" role="dialog" aria-label="Situation" hidden></div></header>
@@ -613,12 +616,12 @@ function openHTML(door){
   return `<div class="pv-open"><div class="pv-eye">Tax-aware retirement income</div>
   <h2>${words('Which bucket pays,')}<em>${words('and who keeps the rest.')}</em></h2><span class="pv-hair" aria-hidden="true"></span>
   <p class="pv-lead">The same ${need} a year can cost very different amounts of tax depending on which accounts it comes from. The choice also decides what your heirs inherit, and how much of it they keep.</p>
-  <div class="pv-chain"><svg aria-hidden="true"><path class="pv-thread" stroke="#c9b38a" stroke-width="1.2" fill="none"/></svg>
+  <div class="pv-chain"><svg aria-hidden="true"><path class="pv-thread" stroke="#7fcbff" stroke-opacity=".55" stroke-width="1.2" fill="none"/></svg>
   ${[['Your buckets','Taxable, tax-deferred, tax-free and annuity'],['What counts','Only some withdrawals count as income'],['Your line','The bracket you choose to fill up to'],['Where it goes','Tax, spending, or into Roth'],['What heirs keep','Each bucket lands differently']].map(n=>`<div class="pv-node"><span class="pv-dia"></span><h4>${n[0]}</h4><p>${n[1]}</p></div>`).join('')}</div></div>`;}
  return `<div class="pv-open"><div class="pv-eye">Saving with the exit in mind</div>
   <h2>${words('How much pre-tax')}<em>${words('is enough?')}</em></h2><span class="pv-hair" aria-hidden="true"></span>
   <p class="pv-lead">A pre-tax dollar skips tax today and pays it on the way out. What matters is the rate on each end, and how much you can draw before the rate on the way out starts to climb.</p>
-  <div class="pv-chain"><svg aria-hidden="true"><path class="pv-thread" stroke="#c9b38a" stroke-width="1.2" fill="none"/></svg>
+  <div class="pv-chain"><svg aria-hidden="true"><path class="pv-thread" stroke="#7fcbff" stroke-opacity=".55" stroke-width="1.2" fill="none"/></svg>
   ${[['Rate in','What a pre-tax dollar saves today'],['Rate out','What it costs when it comes out'],['Your line','The bracket you’re willing to fill'],['The sweet spot','The most pre-tax you can draw at that line'],['Your priorities','Where the next dollar goes']].map(n=>`<div class="pv-node"><span class="pv-dia"></span><h4>${n[0]}</h4><p>${n[1]}</p></div>`).join('')}</div></div>`;
 }
 function tile(k,s,v,col,sv){return `<div class="pv-tile"><div class="k">${col?dia(col):''}${k}</div><div class="s">${s}</div><div class="v" data-v="${v}">${fmtK(v)}</div>${sv?`<span class="sv">${sv}</span>`:''}</div>`;}
@@ -637,13 +640,13 @@ function bucketsHTML(){const p=S1.p,tot=(p.taxable+p.ira+p.roth+p.annuity)||1;re
 const STEPS1=[['Confirm the picture','Balances, cost basis and spending, checked against current statements.','Your advisor team'],['Run this year’s projection','Before year-end, so conversions and sales land in the bracket you intended.','Your CPA'],['Set the withdrawal plan','Which accounts fund each month, and when conversions happen.','Your advisor team'],['Revisit every year','Brackets, markets and law change, and so does the right amount to convert.','Your advisor team and CPA']];
 const STEPS2=[['Check this year’s mix','How your 401(k) money splits between pre-tax and Roth today.','You and your advisor team'],['Set the split on purpose','The pre-tax or Roth choice lives in your plan’s payroll settings.','You'],['Plan the low-income years','Early retirement, a sabbatical or a job change opens low-cost conversions.','Your advisor team and CPA'],['Review every year','Income, goals and tax law move, and so does your sweet spot.','Your advisor team']];
 function nextHTML(door){const ST=door==='d1'?STEPS1:STEPS2;
- return `<div class="pv-steps"><svg aria-hidden="true"><path class="pv-thread" stroke="#c9b38a" stroke-width="1.2" fill="none"/></svg>${ST.map((s,i)=>`<div class="pv-step"><div class="n"><span class="pv-dia"></span><span class="t">0${i+1}</span></div><div class="card-in"><h4>${s[0]}</h4><p>${s[1]}</p><em>${s[2]}</em></div></div>`).join('')}</div>
+ return `<div class="pv-steps"><svg aria-hidden="true"><path class="pv-thread" stroke="#7fcbff" stroke-opacity=".55" stroke-width="1.2" fill="none"/></svg>${ST.map((s,i)=>`<div class="pv-step"><div class="n"><span class="pv-dia"></span><span class="t">0${i+1}</span></div><div class="card-in"><h4>${s[0]}</h4><p>${s[1]}</p><em>${s[2]}</em></div></div>`).join('')}</div>
  <div class="pv-save" id="pvSave"></div><div class="pv-cta"><button class="pv-nav prev" id="pvDone" type="button">Back to the full page</button></div><p class="pv-legal">${LEGAL}</p>`;}
 function fillSave(door){const box=pvEl.querySelector('.pv-slide.on #pvSave')||pvEl.querySelector('#pvSave');if(!box)return;
  if(door==='d1'){const r=S1.res[S1.strat],b=S1.res.tf,nm=STRATS.find(s=>s.k===S1.strat).name;
   const d=(x,y,lowGood)=>{const v=x-y;if(Math.abs(v)<1000)return 'Same as taxable first';return (lowGood?v<0:v>0)?`${fmtK(Math.abs(v))} better than taxable first`:`${fmtK(Math.abs(v))} worse than taxable first`;};
   box.innerHTML=`<p>Today’s numbers: ${nm.toLowerCase()}</p><div class="pv-tiles">${tile('Tax this year','Federal and state',r.year0.tax.total,'',S1.strat==='tf'?'':d(r.year0.tax.total,b.year0.tax.total,true))}${tile('Moved to Roth','This year',r.year0.flows.conv,C.roth,'')}${tile('Lifetime tax','Today’s dollars',r.lifeTax,'',S1.strat==='tf'?'':d(r.lifeTax,b.lifeTax,true))}${tile('To heirs, after their tax','Today’s dollars',r.legacy.total,'',S1.strat==='tf'?'':d(r.legacy.total,b.legacy.total,false))}</div>`;}
- else{const z=S2.z;box.innerHTML=`<p>Today’s numbers</p><div class="pv-tiles">${tile('Sweet spot',`Drawn at ${pct(S2.q.target)} or less`,z.sweet,C.gold,'')}${tile('Projected pre-tax',`At ${S2.q.retireAge}`,z.pre,C.ira,`${Math.round(z.pre/z.sweet*100)}% of the sweet spot`)}<div class="pv-tile"><div class="k">Rate in</div><div class="s">Skipped today</div><div class="v">${pctS(z.rateIn)}</div></div><div class="pv-tile"><div class="k">Rate out</div><div class="s">Next dollar, later</div><div class="v">${pctS(z.outNext)}</div></div></div>`;}
+ else{const z=S2.z;box.innerHTML=`<p>Today’s numbers</p><div class="pv-tiles">${tile('Sweet spot',`Drawn at ${pct(S2.q.target)} or less`,z.sweet,'#fff','')}${tile('Projected pre-tax',`At ${S2.q.retireAge}`,z.pre,C.ira,`${Math.round(z.pre/z.sweet*100)}% of the sweet spot`)}<div class="pv-tile"><div class="k">Rate in</div><div class="s">Skipped today</div><div class="v">${pctS(z.rateIn)}</div></div><div class="pv-tile"><div class="k">Rate out</div><div class="s">Next dollar, later</div><div class="v">${pctS(z.outNext)}</div></div></div>`;}
 
 }
 function slidesFor(door){
@@ -674,7 +677,7 @@ function chipFill(){const d=PV.door;
 function buildPop(){const F=chipFields(PV.door);
  pvPop.innerHTML=`<div class="pv-pop-grid">${F.map(f=>{const src=$('#'+f.id);let inp;
   if(f.t==='select')inp=`<select class="in" data-src="${f.id}">${[...src.options].map(o=>`<option value="${o.value}"${o.value===src.value?' selected':''}>${o.textContent}</option>`).join('')}</select>`;
-  else if(f.t==='range')inp=`<input type="range" data-src="${f.id}" min="${src.min}" max="${src.max}" step="${src.step}" value="${src.value}" style="width:100%;accent-color:#006622">`;
+  else if(f.t==='range')inp=`<input type="range" data-src="${f.id}" min="${src.min}" max="${src.max}" step="${src.step}" value="${src.value}" style="width:100%;accent-color:#20338a">`;
   else inp=`<input class="in" data-src="${f.id}" value="${src.value}">`;
   return `<div><label>${f.l}</label>${inp}</div>`;}).join('')}</div><p>Every screen updates as you change these.</p>`;
  pvPop.querySelectorAll('[data-src]').forEach(i=>{const go=()=>{const s=$('#'+i.dataset.src);s.value=i.value;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new Event('change',{bubbles:true}));};
@@ -693,7 +696,7 @@ function pvRefresh(){if(!PV.on)return;
  PV.slides.forEach((sl,k)=>{const eye=sl.el.querySelector('.pv-head > .pv-eye');if(eye)eye.textContent=`${String(k+1).padStart(2,'0')} · ${sl.label}`;
   if(sl.head){sl.el.querySelector('.pv-title').textContent=sl.head.t();sl.el.querySelector('.pv-lead').textContent=sl.head.l();}
   if(sl.body&&!sl.move){const b=sl.el.querySelector('.pv-body');b.innerHTML=sl.body();}});
- chipFill();const cur=PV.slides[PV.i];if(cur&&cur.id==='next')fillSave(PV.door);if(cur&&cur.id==='buckets')cur.build.set(PV.bk,false);pvBar();}
+ chipFill();const cur=PV.slides[PV.i];if(cur&&cur.id==='next')fillSave(PV.door);if(cur&&cur.id==='buckets')cur.build.set(PV.bk,false);pvBar();pvFit();pvGrow();}
 function pvOverflow(){const v=pvView;pvEl.classList.toggle('can-scroll',v.scrollHeight-v.clientHeight-v.scrollTop>24);}
 function pvBar(){requestAnimationFrame(pvOverflow);const n=PV.slides.length,sl=PV.slides[PV.i],b=sl.build,bn=b?b.n():0,bk=b?b.get():0;
  pvEl.querySelector('#pvCount').textContent=`${PV.i+1} / ${n}`;
@@ -704,29 +707,57 @@ function pvBar(){requestAnimationFrame(pvOverflow);const n=PV.slides.length,sl=P
  pvEl.querySelector('#pvNotes').innerHTML=`<b>Prompt</b>${sl.notes||''}`;}
 function thread(box){if(!box)return null;const svg=box.querySelector('svg'),path=svg&&svg.querySelector('.pv-thread'),dots=[...box.querySelectorAll('.pv-dia')];if(!path||!dots.length||getComputedStyle(svg).display==='none')return null;
  const r=box.getBoundingClientRect(),c=e=>{const q=e.getBoundingClientRect();return [q.left+q.width/2-r.left,q.top+q.height/2-r.top];};const a=c(dots[0]),z=c(dots[dots.length-1]);path.setAttribute('d',`M${a[0]} ${a[1]} L${z[0]} ${a[1]}`);return path;}
+/* Slide entrances end where the element sits anyway, so each one is released when it finishes.
+   A finished animation left filling makes Chrome count the start position, so a slide that fills the window
+   would show a scrollbar (about 15px) on a work PC. */
+const AI=(n,kf,o)=>{const a=A(n,kf,o);if(a)a.finished.then(()=>{a.cancel();if(PV.on)pvOverflow();},()=>{});return a;};
 function pvAnimIn(sl){
  if(sl.id==='open'){const el=sl.el;const path=thread(el.querySelector('.pv-chain'));if(RM)return;
-  A(el.querySelector('.pv-open > .pv-eye'),[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:800});
-  el.querySelectorAll('.pv-open h2 > .pv-w > span').forEach((w,i)=>A(w,[{opacity:0,transform:'translateY(110%)'},{opacity:1,transform:'none'}],{duration:800,delay:200+i*90}));
+  AI(el.querySelector('.pv-open > .pv-eye'),[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:800});
+  el.querySelectorAll('.pv-open h2 > .pv-w > span').forEach((w,i)=>AI(w,[{opacity:0,transform:'translateY(110%)'},{opacity:1,transform:'none'}],{duration:800,delay:200+i*90}));
   const n1=el.querySelectorAll('.pv-open h2 > .pv-w').length;
-  el.querySelectorAll('.pv-open h2 em .pv-w > span').forEach((w,i)=>A(w,[{opacity:0,transform:'translateY(110%)'},{opacity:1,transform:'none'}],{duration:800,delay:200+n1*90+150+i*80}));
-  const t1=200+n1*90+600;A(el.querySelector('.pv-hair'),[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:600,delay:t1});
-  A(el.querySelector('.pv-open > .pv-lead'),[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:700,delay:t1+100});
-  if(path){const len=path.getTotalLength()||1;path.style.strokeDasharray=len;A(path,[{strokeDashoffset:len},{strokeDashoffset:0}],{duration:1100,delay:t1+250,easing:'ease-in-out'});}
-  el.querySelectorAll('.pv-node .pv-dia').forEach((d,i)=>A(d,[{transform:'rotate(45deg) scale(0)'},{transform:'rotate(45deg) scale(1)'}],{duration:420,delay:t1+300+i*150,easing:'cubic-bezier(.34,1.8,.64,1)'}));
-  el.querySelectorAll('.pv-node h4,.pv-node p').forEach((d,i)=>A(d,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:420,delay:t1+350+i*80}));
+  el.querySelectorAll('.pv-open h2 em .pv-w > span').forEach((w,i)=>AI(w,[{opacity:0,transform:'translateY(110%)'},{opacity:1,transform:'none'}],{duration:800,delay:200+n1*90+150+i*80}));
+  const t1=200+n1*90+600;AI(el.querySelector('.pv-hair'),[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:600,delay:t1});
+  AI(el.querySelector('.pv-open > .pv-lead'),[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:700,delay:t1+100});
+  if(path){const len=path.getTotalLength()||1;path.style.strokeDasharray=len;AI(path,[{strokeDashoffset:len},{strokeDashoffset:0}],{duration:1100,delay:t1+250,easing:'ease-in-out'});}
+  el.querySelectorAll('.pv-node .pv-dia').forEach((d,i)=>AI(d,[{transform:'rotate(45deg) scale(0)'},{transform:'rotate(45deg) scale(1)'}],{duration:420,delay:t1+300+i*150,easing:'cubic-bezier(.34,1.8,.64,1)'}));
+  el.querySelectorAll('.pv-node h4,.pv-node p').forEach((d,i)=>AI(d,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:420,delay:t1+350+i*80}));
   return;}
  if(RM)return;const head=sl.el.querySelectorAll('.pv-head > *'),body=sl.el.querySelector('.pv-body');
- head.forEach((h,i)=>A(h,[{opacity:0,transform:'translateY(34px)',clipPath:'inset(0 0 100% 0)'},{opacity:1,transform:'none',clipPath:'inset(0 0 0 0)'}],{duration:900,delay:i*90}));
- A(body,[{opacity:0,transform:'translateY(60px) scale(.985)'},{opacity:1,transform:'none'}],{duration:1050,delay:300});
- if(sl.id==='next'){const path=thread(sl.el.querySelector('.pv-steps'));sl.el.querySelectorAll('.pv-step').forEach((s,i)=>A(s,[{opacity:0,transform:'translateY(30px)'},{opacity:1,transform:'none'}],{duration:700,delay:450+i*160}));
-  if(path){const len=path.getTotalLength()||1;path.style.strokeDasharray=len;A(path,[{strokeDashoffset:len},{strokeDashoffset:0}],{duration:1400,delay:450,easing:'ease-in-out'});}}
+ head.forEach((h,i)=>AI(h,[{opacity:0,transform:'translateY(34px)',clipPath:'inset(0 0 100% 0)'},{opacity:1,transform:'none',clipPath:'inset(0 0 0 0)'}],{duration:900,delay:i*90}));
+ AI(body,[{opacity:0,transform:'translateY(60px) scale(.985)'},{opacity:1,transform:'none'}],{duration:1050,delay:300});
+ if(sl.id==='next'){const path=thread(sl.el.querySelector('.pv-steps'));sl.el.querySelectorAll('.pv-step').forEach((s,i)=>AI(s,[{opacity:0,transform:'translateY(30px)'},{opacity:1,transform:'none'}],{duration:700,delay:450+i*160}));
+  if(path){const len=path.getTotalLength()||1;path.style.strokeDasharray=len;AI(path,[{strokeDashoffset:len},{strokeDashoffset:0}],{duration:1400,delay:450,easing:'ease-in-out'});}}
 }
+/* Fit a slide's chart to the window: the chart takes whatever height the slide has left, up to its own
+   proportions (more would only add blank space inside it), and never below a readable minimum. A short
+   window (1366×768, or zoomed in) then scrolls a little instead of squeezing the chart. */
+/* [chart, its height-to-width ratio (none: the chart redraws to the box, between .17 and .46), smallest height] */
+const PV_FIT={flow:['#flow',()=>FL.H/FL.W,280],ahead:['#river',null,170],path:['#pathSvg',()=>PTH.H/PTH.W,240]};
+function pvFit(){if(!PV.on)return;const sl=PV.slides[PV.i],f=sl&&PV_FIT[sl.id];if(!f)return;const c=sl.el.querySelector(f[0]);if(!c)return;
+ for(let pass=0;pass<3;pass++){const r=c.getBoundingClientRect();if(!r.width)return;
+  const free=pvView.clientHeight-pvUsed(sl);if(Math.abs(free)<2)break;
+  const h=Math.max(f[2],Math.min(r.height+free,r.width*(f[1]?f[1]():.46)));
+  if(!f[1]){const H=Math.round(Math.max(170,Math.min(460,RV.W*h/r.width)));if(H!==RV.H){RV.H=H;renderRiver();}}
+  c.style.height=Math.floor(h)+'px';}
+ pvOverflow();}
+/* Slides of cards and text grow their type into the room left on a tall window (his half ultra-wide), and
+   shrink it a little on a short one, so the content fills the slide without scrolling. Capped both ways so
+   nothing gets oversized or too small to read. */
+function pvUsed(sl){const inner=sl.el.querySelector('.pv-inner'),body=inner.querySelector('.pv-body');let bot=0;
+ [...body.children].forEach(k=>{const q=k.getBoundingClientRect();if(q.height)bot=Math.max(bot,q.bottom+(parseFloat(getComputedStyle(k).marginBottom)||0));});
+ return bot-inner.getBoundingClientRect().top+(parseFloat(getComputedStyle(inner).paddingBottom)||0);}
+function pvGrow(){if(!PV.on)return;const sl=PV.slides[PV.i];if(!sl||sl.id==='open'||PV_FIT[sl.id])return;
+ const body=sl.el.querySelector('.pv-body');body.style.removeProperty('--fs');
+ const base=parseFloat(getComputedStyle(body).getPropertyValue('--fs'))||1,room=pvView.clientHeight-8;
+ const fits=f=>{body.style.setProperty('--fs',f.toFixed(3));return pvUsed(sl)<=room;};
+ let lo=base*.88,hi=base*1.42;if(fits(hi)){pvOverflow();return;}if(!fits(lo)){pvOverflow();return;}
+ for(let k=0;k<7;k++){const m=(lo+hi)/2;if(fits(m))lo=m;else hi=m;}fits(lo);pvOverflow();}
 function pvShow(i,dir){const sl=PV.slides[i];PV.slides.forEach((s,k)=>s.el.classList.toggle('on',k===i));PV.i=i;pvView.scrollTop=0;
  if(sl.body&&!sl.move)sl.el.querySelector('.pv-body').innerHTML=sl.body();
  if(sl.enter)sl.enter();
  if(sl.build){PV.bk=dir>=0?0:sl.build.n()-1;sl.build.set(PV.bk,false);}
- pvRefreshHead(sl,i);pvBar();pvAnimIn(sl);
+ pvRefreshHead(sl,i);pvBar();pvFit();pvGrow();pvAnimIn(sl);
  const d=sl.el.querySelector('#pvDone');if(d)d.onclick=pvExit;}
 function pvRefreshHead(sl,k){const eye=sl.el.querySelector('.pv-head > .pv-eye');if(eye)eye.textContent=`${String(k+1).padStart(2,'0')} · ${sl.label}`;if(sl.head){sl.el.querySelector('.pv-title').textContent=sl.head.t();sl.el.querySelector('.pv-lead').textContent=sl.head.l();}}
 function pvGo(i,dir){if(PV.busy||i===PV.i||i<0||i>=PV.slides.length)return;dir=dir||(i>PV.i?1:-1);pvPopClose();
@@ -743,10 +774,11 @@ function pvEnter(at){if(PV.on)return;const door=$('#d2').classList.contains('on'
  pvEl.classList.add('on');pvEl.setAttribute('aria-hidden','false');PV.i=at||0;
  chipFill();pvShow(PV.i,1);A(pvEl,[{opacity:0},{opacity:1}],{duration:450,fill:'none'});pvView.focus({preventScroll:true});}
 function pvExit(){if(!PV.on)return;PV.on=false;PV.busy=false;pvQ=null;PVA.clear();pvPopClose();pvRestore();
+ Object.values(PV_FIT).forEach(f=>{const c=$(f[0]);if(c)c.style.height='';});
  pvEl.classList.remove('on','notes');pvEl.setAttribute('aria-hidden','true');document.body.classList.remove('presenting');
  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}
  window.scrollTo(0,PV.scroll);
- if(PV.door==='d1'){RV.prev=null;renderRiver();renderFlow('static');}else render2(false);
+ if(PV.door==='d1'){RV.H=380;RV.prev=null;renderRiver();renderFlow('static');}else render2(false);
  $('#pvGo').focus({preventScroll:true});}
 function pvPopOpen(){buildPop();pvPop.hidden=false;pvChip.setAttribute('aria-expanded','true');const f=pvPop.querySelector('input,select');if(f)f.focus();}
 function pvPopClose(){if(pvPop.hidden)return;pvPop.hidden=true;pvChip.setAttribute('aria-expanded','false');}
@@ -776,7 +808,7 @@ pvEl.querySelector('#pvDown').onclick=()=>pvView.scrollBy({top:pvView.clientHeig
 let pvTx=0,pvTy=0,pvTskip=false;
 pvView.addEventListener('touchstart',e=>{const p=e.touches[0];pvTx=p.clientX;pvTy=p.clientY;pvTskip=!!e.target.closest('input,select,svg');},{passive:true});
 pvView.addEventListener('touchend',e=>{if(pvTskip)return;const p=e.changedTouches[0],dx=p.clientX-pvTx,dy=p.clientY-pvTy;if(Math.abs(dx)>70&&Math.abs(dy)<60)(dx<0?pvNext:pvPrev)();},{passive:true});
-window.addEventListener('resize',()=>{if(!PV.on)return;pvOverflow();const sl=PV.slides[PV.i];if(sl.id==='open')thread(sl.el.querySelector('.pv-chain'));if(sl.id==='next')thread(sl.el.querySelector('.pv-steps'));});
+window.addEventListener('resize',()=>{if(!PV.on)return;pvFit();pvGrow();pvOverflow();const sl=PV.slides[PV.i];if(sl.id==='open')thread(sl.el.querySelector('.pv-chain'));if(sl.id==='next')thread(sl.el.querySelector('.pv-steps'));});
 
 /* init */
 toggleSpouse();placePill();
