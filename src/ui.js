@@ -46,7 +46,7 @@ const LEGAL=`Educational illustration · Not tax or investment advice · ${new D
 /* ===== doors ===== */
 const pill=$('#doorPill');
 function placePill(){const b=$('.doors [aria-pressed="true"]');pill.style.left=b.offsetLeft+'px';pill.style.width=b.offsetWidth+'px';}
-$$('.doors button').forEach(b=>b.addEventListener('click',()=>{
+$$('.doors button').forEach(b=>b.addEventListener('click',()=>{if(HOW.open)howClose();
  $$('.doors button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));placePill();
  $$('.door').forEach(d=>d.classList.toggle('on',d.id===b.dataset.door));
  window.scrollTo({top:0,behavior:RM?'auto':'smooth'});
@@ -384,7 +384,7 @@ function renderNotes(){
 
 function renderAll1(mode='morph'){compute1();renderRiver();renderTable();renderPer();renderHeirs();renderNotes();renderFoot1();$('#f1Figs').textContent=figsLine(S1.p.ty);
  const pvFlow=typeof PV!=='undefined'&&PV.on&&PV.slides[PV.i]&&PV.slides[PV.i].id==='flow';
- renderFlow(pvFlow?'morph':mode);if(pvFlow)PV.bk=FD.steps.length-1;if(typeof PV!=='undefined'&&PV.on)pvRefresh();}
+ renderFlow(pvFlow?'morph':mode);if(pvFlow)PV.bk=FD.steps.length-1;if(typeof PV!=='undefined'&&PV.on)pvRefresh();else howSync();}
 
 
 /* inputs */
@@ -491,7 +491,7 @@ function render2(animate){
  if(rt.rothO>0)R.push(`For money that&rsquo;s already been taxed, Roth beats taxable: up to ${fmtK(rt.backdoor)} a year can go in through backdoor Roth contributions.`);
  if(q.age>=50&&q.wages>TAX[q.ty].rothCatch)R.push(`At 50+ with wages over ${fmtK(TAX[q.ty].rothCatch)}, catch-up contributions have to go Roth anyway.`);
  $('#reasons').innerHTML=R.map(x=>`<li>${x}</li>`).join('');
- if(typeof PV!=='undefined'&&PV.on)pvRefresh();
+ if(typeof PV!=='undefined'&&PV.on)pvRefresh();else howSync();
 }
 
 /* door 2: saving path, year by year */
@@ -600,7 +600,7 @@ const PV={on:false,i:0,busy:false,slides:[],moved:[],scroll:0,door:'d1',bk:0};
 const pvEl=document.createElement('div');pvEl.id='pv';pvEl.className='pv';pvEl.setAttribute('aria-hidden','true');pvEl.setAttribute('role','region');pvEl.setAttribute('aria-label','Presentation');
 pvEl.innerHTML=`<header class="pv-top"><div class="pv-brand">A.A.I. <span>Research Intelligence</span></div>
   <button class="pv-chip" id="pvChip" type="button" aria-haspopup="dialog" aria-expanded="false" aria-label="Change the situation"></button>
-  <div class="pv-tools"><button class="pv-tool opt" id="pvNotesBtn" type="button" aria-pressed="false" title="Presenter notes (N)">Notes</button><button class="pv-tool opt" id="pvFull" type="button" title="Full screen (F)">Full screen</button><button class="pv-tool pv-exit" id="pvExit" type="button" title="Back to the page (Esc)">Exit</button></div>
+  <div class="pv-tools"><button class="pv-tool" id="pvHowBtn" type="button" aria-pressed="false" title="Where the figures come from (H)">How it’s figured</button><button class="pv-tool opt" id="pvNotesBtn" type="button" aria-pressed="false" title="Presenter notes (N)">Notes</button><button class="pv-tool opt" id="pvFull" type="button" title="Full screen (F)">Full screen</button><button class="pv-tool pv-exit" id="pvExit" type="button" title="Back to the page (Esc)">Exit</button></div>
   <div class="pv-pop" id="pvPop" role="dialog" aria-label="Situation" hidden></div></header>
  <main class="pv-view" id="pvView" tabindex="-1"></main>
  <button class="pv-down" id="pvDown" type="button">More below &#8964;</button>
@@ -624,12 +624,23 @@ function openHTML(door){
   <div class="pv-chain"><svg aria-hidden="true"><path class="pv-thread" stroke="#7fcbff" stroke-opacity=".55" stroke-width="1.2" fill="none"/></svg>
   ${[['Rate in','What a pre-tax dollar saves today'],['Rate out','What it costs when it comes out'],['Your line','The bracket you’re willing to fill'],['The sweet spot','The most pre-tax you can draw at that line'],['Your priorities','Where the next dollar goes']].map(n=>`<div class="pv-node"><span class="pv-dia"></span><h4>${n[0]}</h4><p>${n[1]}</p></div>`).join('')}</div></div>`;
 }
-function tile(k,s,v,col,sv){return `<div class="pv-tile"><div class="k">${col?dia(col):''}${k}</div><div class="s">${s}</div><div class="v" data-v="${v}">${fmtK(v)}</div>${sv?`<span class="sv">${sv}</span>`:''}</div>`;}
+function tile(k,s,v,col,sv,src){const val=src?`<button type="button" class="pv-edit" data-src="${src}" aria-label="${k}: ${fmtK(v)}. Change it">${fmtK(v)}</button>`:fmtK(v);
+ return `<div class="pv-tile"><div class="k">${col?dia(col):''}${k}</div><div class="s">${s}</div><div class="v" data-v="${v}">${val}</div>${sv?`<span class="sv">${sv}</span>`:''}</div>`;}
+/* A dollar tile with a source field can be changed on the slide: click the amount, type (350k, 1.2m), Enter.
+   Esc puts it back. The change goes to the page's own field, so every screen updates as if typed there. */
+pvView.addEventListener('click',e=>{const b=e.target.closest('.pv-edit');if(!b)return;const src=$('#'+b.dataset.src);if(!src)return;
+ const inp=document.createElement('input');inp.className='pv-tin';inp.inputMode='decimal';inp.setAttribute('aria-label',b.getAttribute('aria-label'));
+ inp.value=Math.round(money(src.value)).toLocaleString('en-US');b.replaceWith(inp);inp.focus();inp.select();let done=false;
+ const finish=apply=>{if(done)return;done=true;const t=inp.value.trim();
+  if(apply&&t&&isFinite(parseFloat(t.replace(/[$,\s]/g,'')))){src.value=Math.round(money(t)).toLocaleString('en-US');src.dispatchEvent(new Event('input',{bubbles:true}));src.dispatchEvent(new Event('change',{bubbles:true}));}
+  else if(inp.isConnected){inp.replaceWith(b);b.focus();}};
+ inp.addEventListener('keydown',ev=>{if(ev.key==='Enter'||ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();finish(ev.key==='Enter');}});
+ inp.addEventListener('blur',()=>finish(true));});
 function pctMix(s){return s>0&&s<.005?'<1%':Math.round(s*100)+'%';}
 function mixHTML(items,lbl){const tot=items.reduce((t,x)=>t+x[1],0)||1;return `<div class="pv-mix"><p>${lbl}</p><div class="pv-mixbar">${items.filter(x=>x[1]>0).map(x=>{const s=x[1]/tot;return `<i class="${s>.09?'':s>=.022?'sm':'xs'}" style="width:${s*100}%;background:${x[2]}" title="${x[0]}: ${pctMix(s)}">${s>.09?`<b>${pctMix(s)}</b><span>${x[0]}</span>`:s>=.022?`<b>${pctMix(s)}</b>`:''}</i>`;}).join('')}</div></div>`;}
 function standHTML(door){
- if(door==='d1'){const p=S1.p;return mixHTML([['Taxable',p.taxable,C.tax],['Tax-deferred',p.ira,C.ira],['Tax-free',p.roth,C.roth],['Annuity',p.annuity,C.ann]],'How the buckets split')+`<div class="pv-tiles" style="margin-top:18px">${tile('Spending need','After tax, per year',p.need,'')}${tile('Social Security','Household, per year',p.ssA+p.ssB,C.ss)}${tile('Taxable',`${Math.round(p.basisPct*100)}% is cost basis`,p.taxable,C.tax)}${tile('Tax-deferred','IRA and 401(k)',p.ira,C.ira)}${tile('Tax-free','Roth and HSA',p.roth,C.roth)}${tile('Annuity','Nonqualified',p.annuity,C.ann)}</div>`;}
- const q=S2.q,z=S2.z;return mixHTML([['Pre-tax',z.pre,C.ira],['Roth',z.roth,C.roth],['Taxable',z.taxable,C.tax]],`Projected at ${q.retireAge}, today\u2019s dollars`)+`<div class="pv-tiles" style="margin-top:18px">${tile('Earned income','Household, per year',q.wages,'')}${tile('Pre-tax','Saved so far',q.preBal,C.ira)}${tile('Roth','Saved so far',q.rothBal,C.roth)}${tile('Taxable','Saved so far',q.taxBal,C.tax)}${tile('401(k) deferrals',`${Math.round(q.rothShare*100)}% going Roth`,q.deferral,'')}${tile('Other savings','Per year',q.otherSave,'')}</div>`;
+ if(door==='d1'){const p=S1.p;return mixHTML([['Taxable',p.taxable,C.tax],['Tax-deferred',p.ira,C.ira],['Tax-free',p.roth,C.roth],['Annuity',p.annuity,C.ann]],'How the buckets split')+`<div class="pv-tiles" style="margin-top:18px">${tile('Spending need','After tax, per year',p.need,'','','need')}${tile('Social Security','Household, per year',p.ssA+p.ssB,C.ss)}${tile('Taxable',`${Math.round(p.basisPct*100)}% is cost basis`,p.taxable,C.tax,'','taxable')}${tile('Tax-deferred','IRA and 401(k)',p.ira,C.ira,'','ira')}${tile('Tax-free','Roth and HSA',p.roth,C.roth,'','roth')}${tile('Annuity','Nonqualified',p.annuity,C.ann,'','annuity')}</div>`;}
+ const q=S2.q,z=S2.z;return mixHTML([['Pre-tax',z.pre,C.ira],['Roth',z.roth,C.roth],['Taxable',z.taxable,C.tax]],`Projected at ${q.retireAge}, today\u2019s dollars`)+`<div class="pv-tiles" style="margin-top:18px">${tile('Earned income','Household, per year',q.wages,'','','q_wages')}${tile('Pre-tax','Saved so far',q.preBal,C.ira,'','q_pre')}${tile('Roth','Saved so far',q.rothBal,C.roth,'','q_rothB')}${tile('Taxable','Saved so far',q.taxBal,C.tax,'','q_tax')}${tile('401(k) deferrals',`${Math.round(q.rothShare*100)}% going Roth`,q.deferral,'','','q_def')}${tile('Other savings','Per year',q.otherSave,'','','q_other')}</div>`;
 }
 const BUCKETS=[
  {n:'Taxable',key:'taxable',col:C.tax,out:'Only the gain is taxed, at 0%, 15% or 20%, plus 3.8% at higher incomes.',heirs:'The step-up in basis erases the gain.',watch:'Selling to pay other taxes adds gains to this year’s income.'},
@@ -652,7 +663,7 @@ function fillSave(door){const box=pvEl.querySelector('.pv-slide.on #pvSave')||pv
 function slidesFor(door){
  if(door==='d1')return [
   {id:'open',short:'Opening',label:'Opening',custom:()=>openHTML('d1'),notes:'Most plans stop at how much to spend. This is about where it comes from, and what that choice does to the tax bill and to what your family keeps.'},
-  {id:'stand',short:'Where you stand',label:'Where you stand',head:{t:()=>`${fmtK(S1.p.taxable+S1.p.ira+S1.p.roth+S1.p.annuity)} across four buckets, and ${fmtK(S1.p.need)} a year to fund`,l:()=>`${S1.p.married?`A married couple, ${S1.p.ageA} and ${S1.p.ageB}`:`Age ${S1.p.ageA}`}, in ${S1.p.st.name}. Change anything with the panel above and every screen updates.`},body:()=>standHTML('d1'),notes:'Is this roughly right? Fix anything that’s off now; every screen after this uses these numbers.'},
+  {id:'stand',short:'Where you stand',label:'Where you stand',head:{t:()=>`${fmtK(S1.p.taxable+S1.p.ira+S1.p.roth+S1.p.annuity)} across four buckets, and ${fmtK(S1.p.need)} a year to fund`,l:()=>`${S1.p.married?`A married couple, ${S1.p.ageA} and ${S1.p.ageB}`:`Age ${S1.p.ageA}`}, in ${S1.p.st.name}. Change anything with the panel above and every screen updates.`},body:()=>standHTML('d1'),notes:'Is this roughly right? Click any amount to fix it now; every screen after this uses these numbers.'},
   {id:'buckets',short:'The buckets',label:'How each bucket is taxed',head:{t:()=>'Each bucket follows different rules',l:()=>'Coming out, passing to heirs, and the catch to watch for.'},body:bucketsHTML,build:{n:()=>4,get:()=>PV.bk,set:(k,anim)=>{PV.bk=k;pvEl.querySelectorAll('.pv-slide.on .pv-rules li').forEach((li,i)=>{li.classList.toggle('now',i===k);if(i<=k){li.style.visibility='';if(anim&&i===k)A(li,[{opacity:0,transform:'translateY(16px)',filter:'blur(5px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:650});}else li.style.visibility='hidden';});},all:()=>{const prev=PV.bk;PV.bk=3;let d=0;pvEl.querySelectorAll('.pv-slide.on .pv-rules li').forEach((li,i)=>{li.classList.remove('now');if(i>prev){li.style.visibility='';A(li,[{opacity:0,transform:'translateY(16px)',filter:'blur(5px)'},{opacity:1,transform:'none',filter:'blur(0)'}],{duration:650,delay:(d++)*120});}});}},notes:'Take these one at a time. Which of these surprises you?'},
   {id:'flow',short:'This year',label:'This year, step by step',head:{t:()=>`Where this year’s ${fmtK(S1.p.need)} comes from`,l:()=>'What counts as income, which brackets fill, and where the money ends up.'},move:[['#flowCard','.pv-body']],enter:()=>{renderFlow('hold');},
    build:{n:()=>FD.steps.length,get:()=>FD.at-1,set:(k,anim)=>{PV.bk=k;flowGo(k+1,anim);},all:()=>flowGo(FD.steps.length,'all')},notes:'Start with Social Security, then each account in turn. Ask: does this match how you’d want to draw it?'},
@@ -662,15 +673,15 @@ function slidesFor(door){
   {id:'next',short:'Next steps',label:'What happens next',head:{t:()=>'One plan, carried out year by year',l:()=>'What happens after today, and who does each part.'},body:()=>nextHTML('d1'),enter:()=>fillSave('d1'),notes:'You’ll leave with this year’s plan and the numbers behind it.'}];
  return [
   {id:'open',short:'Opening',label:'Opening',custom:()=>openHTML('d2'),notes:'This is about the choice you make every paycheck: pre-tax or Roth.'},
-  {id:'stand',short:'Where you stand',label:'Where you stand',head:{t:()=>`${fmtK(S2.q.preBal+S2.q.rothBal+S2.q.taxBal)} saved so far, ${fmtK(S2.q.deferral+S2.q.employer+S2.q.otherSave)} going in each year`,l:()=>`Age ${S2.q.age}, planning to retire at ${S2.q.retireAge}, in ${S2.q.st.name}.`},body:()=>standHTML('d2'),notes:'Is this roughly right? Every screen after this uses these numbers.'},
+  {id:'stand',short:'Where you stand',label:'Where you stand',head:{t:()=>`${fmtK(S2.q.preBal+S2.q.rothBal+S2.q.taxBal)} saved so far, ${fmtK(S2.q.deferral+S2.q.employer+S2.q.otherSave)} going in each year`,l:()=>`Age ${S2.q.age}, planning to retire at ${S2.q.retireAge}, in ${S2.q.st.name}.`},body:()=>standHTML('d2'),notes:'Is this roughly right? Click any amount to fix it; every screen after this uses these numbers.'},
   {id:'rate',short:'Rate in, out',label:'Rate in, rate out',head:{t:()=>`${pctS(S2.z.rateIn)} skipped today, about ${pctS(S2.z.outNext)} paid later`,l:()=>S2.z.rateIn>S2.z.outNext?`Per dollar of take-home pay, the pre-tax route ends with roughly ${Math.round(((1-S2.z.outNext)/(1-S2.z.rateIn)-1)*100)}% more to spend.`:'At these rates, Roth dollars come out ahead.'},move:[['#saverCard .cascade','.pv-body']],enter:()=>render2(false),notes:'Would you ever convert to Roth at your top bracket in retirement? Contributing Roth today is the same decision.'},
   {id:'sweet',short:'Sweet spot',label:'The sweet spot',head:{t:()=>`How much pre-tax is enough: about ${fmtK(S2.z.sweet)}`,l:()=>`The most you could take out or convert at ${pct(S2.q.target)} or less from ${S2.q.retireAge} to ${S2.q.planAge}. You\u2019re on pace for ${fmtK(S2.z.pre)}.`},move:[['#saverCard .gaugebox','.pv-body'],['#saverCard .kpis','.pv-body']],enter:()=>render2('force'),notes:'Where would you rather be: short of the line, or past it with required withdrawals pushing you up?'},
   {id:'path',short:'Saving path',label:'Your saving path',head:{t:()=>pathHead(),l:()=>`The same dollars every year until ${S2.q.retireAge}. Bars are what you save each year; the shaded areas are what it grows to. Today\u2019s dollars.`},move:[['#pathSec','.pv-body']],enter:()=>{PTH.prev=null;renderPath(true);},notes:'Once pre-tax is on track, where should the next dollar go: Roth, taxable, or something else you care about?'},
   {id:'prio',short:'Priorities',label:'What matters most',head:{t:()=>'What matters most to you?',l:()=>'Tap up to three, in order. The ranking changes where the next dollar goes.'},move:[['#prioSec .two','.pv-body']],notes:'If legacy isn’t near the top, what is the Roth money for?'},
   {id:'next',short:'Next steps',label:'What happens next',head:{t:()=>'Set the split on purpose',l:()=>'What happens after today, and who does each part.'},body:()=>nextHTML('d2'),enter:()=>fillSave('d2'),notes:'Small changes to the split each year add up to a very different mix at retirement.'}];
 }
-function chipFields(door){return door==='d1'?[{l:'Spending need',id:'need',t:'money'},{l:'Taxable',id:'taxable',t:'money'},{l:'Tax-deferred',id:'ira',t:'money'},{l:'Tax-free',id:'roth',t:'money'},{l:'State',id:'state',t:'select'},{l:'Heirs’ tax rate',id:'heir',t:'text'}]
- :[{l:'Age today',id:'q_age',t:'text'},{l:'Retire at',id:'q_ret',t:'text'},{l:'Earned income',id:'q_wages',t:'money'},{l:'State',id:'q_state',t:'select'},{l:'401(k) deferrals',id:'q_def',t:'money'},{l:'Roth share of deferrals',id:'q_rothShare',t:'range'}];}
+function chipFields(door){return door==='d1'?[{l:'Spending need',id:'need',t:'money'},{l:'Taxable',id:'taxable',t:'money'},{l:'Tax-deferred',id:'ira',t:'money'},{l:'Tax-free',id:'roth',t:'money'},{l:'Annuity',id:'annuity',t:'money'},{l:'State',id:'state',t:'select'},{l:'Heirs’ tax rate',id:'heir',t:'text'}]
+ :[{l:'Age today',id:'q_age',t:'text'},{l:'Retire at',id:'q_ret',t:'text'},{l:'Earned income',id:'q_wages',t:'money'},{l:'State',id:'q_state',t:'select'},{l:'401(k) deferrals',id:'q_def',t:'money'},{l:'Roth share of deferrals',id:'q_rothShare',t:'range'},{l:'Pre-tax saved',id:'q_pre',t:'money'},{l:'Roth saved',id:'q_rothB',t:'money'},{l:'Taxable saved',id:'q_tax',t:'money'},{l:'Other savings a year',id:'q_other',t:'money'}];}
 function chipFill(){const d=PV.door;
  const parts=d==='d1'?[S1.p.married?'Married':'Single',S1.p.st.name,'Need '+fmtK(S1.p.need),'IRA '+fmtK(S1.p.ira)]:['Age '+S2.q.age,'Income '+fmtK(S2.q.wages),'Retire at '+S2.q.retireAge,S2.q.st.name];
  pvChip.innerHTML=parts.map((t,i)=>`<span class="${i>1?'opt':''}">${t}</span>`).join('')+`<span class="ed">${pvIc('<path d="M4 20h4L19 9l-4-4L4 16z"/>')}</span>`;}
@@ -696,7 +707,7 @@ function pvRefresh(){if(!PV.on)return;
  PV.slides.forEach((sl,k)=>{const eye=sl.el.querySelector('.pv-head > .pv-eye');if(eye)eye.textContent=`${String(k+1).padStart(2,'0')} · ${sl.label}`;
   if(sl.head){sl.el.querySelector('.pv-title').textContent=sl.head.t();sl.el.querySelector('.pv-lead').textContent=sl.head.l();}
   if(sl.body&&!sl.move){const b=sl.el.querySelector('.pv-body');b.innerHTML=sl.body();}});
- chipFill();const cur=PV.slides[PV.i];if(cur&&cur.id==='next')fillSave(PV.door);if(cur&&cur.id==='buckets')cur.build.set(PV.bk,false);pvBar();pvFit();pvGrow();}
+ chipFill();const cur=PV.slides[PV.i];if(cur&&cur.id==='next')fillSave(PV.door);if(cur&&cur.id==='buckets')cur.build.set(PV.bk,false);pvBar();pvFit();pvGrow();howSync();}
 function pvOverflow(){const v=pvView;pvEl.classList.toggle('can-scroll',v.scrollHeight-v.clientHeight-v.scrollTop>24);}
 function pvBar(){requestAnimationFrame(pvOverflow);const n=PV.slides.length,sl=PV.slides[PV.i],b=sl.build,bn=b?b.n():0,bk=b?b.get():0;
  pvEl.querySelector('#pvCount').textContent=`${PV.i+1} / ${n}`;
@@ -757,7 +768,7 @@ function pvShow(i,dir){const sl=PV.slides[i];PV.slides.forEach((s,k)=>s.el.class
  if(sl.body&&!sl.move)sl.el.querySelector('.pv-body').innerHTML=sl.body();
  if(sl.enter)sl.enter();
  if(sl.build){PV.bk=dir>=0?0:sl.build.n()-1;sl.build.set(PV.bk,false);}
- pvRefreshHead(sl,i);pvBar();pvFit();pvGrow();pvAnimIn(sl);
+ pvRefreshHead(sl,i);pvBar();pvFit();pvGrow();pvAnimIn(sl);howSync();
  const d=sl.el.querySelector('#pvDone');if(d)d.onclick=pvExit;}
 function pvRefreshHead(sl,k){const eye=sl.el.querySelector('.pv-head > .pv-eye');if(eye)eye.textContent=`${String(k+1).padStart(2,'0')} · ${sl.label}`;if(sl.head){sl.el.querySelector('.pv-title').textContent=sl.head.t();sl.el.querySelector('.pv-lead').textContent=sl.head.l();}}
 function pvGo(i,dir){if(PV.busy||i===PV.i||i<0||i>=PV.slides.length)return;dir=dir||(i>PV.i?1:-1);pvPopClose();
@@ -766,14 +777,14 @@ function pvGo(i,dir){if(PV.busy||i===PV.i||i<0||i>=PV.slides.length)return;dir=d
 function pvNext(){if(!pvSettled()){pvQ=pvNext;return;}const b=PV.slides[PV.i].build;if(b&&b.get()<b.n()-1){b.set(b.get()+1,true);pvBar();return;}if(PV.i<PV.slides.length-1)pvGo(PV.i+1,1);else pvExit();}
 function pvAll(){if(PV.busy)return;const b=PV.slides[PV.i].build;if(!b||b.get()>=b.n()-1)return;if(b.all)b.all();else b.set(b.n()-1,true);pvBar();}
 function pvPrev(){if(!pvSettled()){pvQ=pvPrev;return;}const b=PV.slides[PV.i].build;if(b&&b.get()>0){b.set(b.get()-1,true);pvBar();return;}if(PV.i>0)pvGo(PV.i-1,-1);}
-function pvEnter(at){if(PV.on)return;const door=$('#d2').classList.contains('on')?'d2':'d1';
+function pvEnter(at){if(PV.on)return;howClose();const door=$('#d2').classList.contains('on')?'d2':'d1';
  if(door==='d2')render2(false);
  PV.on=true;PV.busy=false;PV.scroll=window.scrollY;pvBuild(door);
  document.body.classList.add('presenting');
  PV.slides.forEach(sl=>(sl.move||[]).forEach(([sel,tgt])=>{const n=document.querySelector(sel);if(n)pvMove(n,sl.el.querySelector(tgt));}));
  pvEl.classList.add('on');pvEl.setAttribute('aria-hidden','false');PV.i=at||0;
  chipFill();pvShow(PV.i,1);A(pvEl,[{opacity:0},{opacity:1}],{duration:450,fill:'none'});pvView.focus({preventScroll:true});}
-function pvExit(){if(!PV.on)return;PV.on=false;PV.busy=false;pvQ=null;PVA.clear();pvPopClose();pvRestore();
+function pvExit(){if(!PV.on)return;PV.on=false;PV.busy=false;pvQ=null;PVA.clear();pvPopClose();howClose();pvRestore();
  Object.values(PV_FIT).forEach(f=>{const c=$(f[0]);if(c)c.style.height='';});
  pvEl.classList.remove('on','notes');pvEl.setAttribute('aria-hidden','true');document.body.classList.remove('presenting');
  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}
@@ -791,16 +802,223 @@ pvEl.querySelector('#pvFull').onclick=()=>{if(!pvFS)return;try{if(document.fulls
 pvChip.onclick=e=>{e.stopPropagation();pvPop.hidden?pvPopOpen():pvPopClose();};
 document.addEventListener('click',e=>{if(PV.on&&!pvPop.hidden&&!e.target.closest('#pvPop,#pvChip'))pvPopClose();});
 $('#pvGo').onclick=()=>pvEnter(0);
+/* ---------- How it's figured ----------
+   A side drawer that shows where each figure comes from, with this household's own numbers plugged in.
+   One drawer serves the page and the presentation. In the presentation it follows the current slide, and the
+   slide reflows to its left so nothing is hidden; on the page it opens from the "How it's figured" links.
+   It's rebuilt whenever an input changes, so an edit on a slide shows in the working at once.
+   `var`, not const: render calls can reach howSync() before this block has run. */
+var HOW={open:false,topic:''};
+const howEl=document.createElement('aside');howEl.className='how';howEl.id='how';howEl.tabIndex=-1;howEl.setAttribute('aria-labelledby','howT');howEl.setAttribute('aria-hidden','true');
+howEl.innerHTML=`<header class="how-h"><div><div class="how-eb">How it’s figured</div><h2 id="howT"></h2><div class="how-tabs" id="howTabs" hidden></div></div><button type="button" class="how-x" aria-label="Close">&times;</button></header><div class="how-body" id="howBody"></div>`;
+document.body.appendChild(howEl);
+const pvHowBtn=pvEl.querySelector('#pvHowBtn');
+const hR=(l,v,c='')=>`<div class="how-r${c?' '+c:''}"><span>${l}</span><b>${v}</b></div>`;
+const hI=(k,v,p,rows,note)=>`<section class="how-i"><div class="how-k"><h3>${k}</h3>${v?`<b>${v}</b>`:''}</div>${p?`<p>${p}</p>`:''}${rows?`<div class="how-m">${rows}</div>`:''}${note?`<p class="how-n">${note}</p>`:''}</section>`;
+const hT=(head,rows)=>`<table class="how-t"><thead><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+const hUL=L=>`<ul class="how-ul">${L.filter(Boolean).map(x=>`<li>${x}</li>`).join('')}</ul>`;
+const realR=o=>(1+o.growth)/(1+o.infl)-1;
+const growTxt=o=>`${pctS(realR(o))} a year after inflation`;
+const neg=v=>'−'+fmt$(v);
+const pctX=v=>(Math.round(v*10000)/100)+'%';
+function howSrc(o,extra){const Y=TAX[o.ty];return `<footer class="how-src"><b>Where the figures come from</b><p>${o.ty} federal brackets, deductions and limits: ${Y.source}. Last checked ${fmtDate(Y.lastVerified)}.</p><p>Everything is in today’s dollars (${pctS(o.growth)} growth, ${pctS(o.infl)} inflation), with brackets and deductions assumed to rise with inflation. ${o.st.note}</p>${extra?`<p>${extra}</p>`:''}</footer>`;}
+function brTxt(o,x){const T=TAX[o.ty][o.filing||(o.married?'MFJ':'S')],i=RATES.indexOf(x),lo=i>0?T.br[i-1]:0;return i<T.br.length?`the ${pct(x)} bracket runs from ${fmt$(lo)} to ${fmt$(T.br[i])}`:`the ${pct(x)} bracket starts at ${fmt$(lo)}`;}
+const pickRows=(R,tests)=>[...new Set(tests.map(f=>R.findIndex(f)).concat([0,R.length-1]).filter(i=>i>=0))].sort((a,b)=>a-b);
+
+/* door 2 */
+function howD2Stand(){const q=S2.q,z=S2.z,d=z.det,ret=q.retireAge,n=Math.max(0,ret-q.age);
+ const part=(lbl,bal,yr,what,gn,af,tot)=>hR(`${lbl} saved today, grown ${n} years`,fmt$(bal*gn))+hR(`Plus ${fmt$(yr)} a year of ${what}, grown the same way`,'+'+fmt$(yr*af))+hR(`${lbl} at ${ret}`,fmt$(tot),'tot');
+ return {t:`Projected at ${ret}`,h:`<p class="how-p">Each bucket is today’s balance plus what goes in each year, all growing ${growTxt(q)} until ${ret}.</p>`
+  +hI('Pre-tax',fmtK(z.pre),'',part('Pre-tax',q.preBal,d.preDef+q.employer,'pre-tax deferrals and employer money',d.gn,d.AF,z.pre))
+  +hI('Roth',fmtK(z.roth),'',part('Roth',q.rothBal,d.rothDef,'Roth deferrals',d.gn,d.AF,z.roth))
+  +hI('Taxable',fmtK(z.taxable),`Grows 0.6% a year slower than the other two, for the tax on its dividends and interest along the way.`,part('Taxable',q.taxBal,q.otherSave,'other savings',d.gT,d.AFT,z.taxable))
+  +howSrc(q)};}
+function howD2Rate(){const q=S2.q,z=S2.z,d=z.det,T=TAX[q.ty][q.filing],st=q.st,ret=q.retireAge,L=d.levelTax,n=Math.max(0,ret-q.age);
+ const a=hI('Tax skipped today',pctS(z.rateIn),'A pre-tax dollar comes off the top of your pay, so it skips the tax on your last dollar earned.',
+  hR('Earned income, household',fmt$(q.wages))+(d.preDef>0?hR('Less pre-tax deferrals',neg(d.preDef)):'')+hR('Less the standard deduction',neg(T.std))+hR('Taxable income',fmt$(d.wageTI),'sub')
+  +hR(`Federal rate on the last dollar <i>(${brTxt(q,z.fedIn)})</i>`,pct(z.fedIn))
+  +hR(st.deferDeduct?(st.ord?`${st.name} income tax, which deferrals skip too`:`${st.name} has no income tax`):`${st.name} taxes deferrals anyway`,'+'+pctX(z.stIn))
+  +hR('Tax skipped on each pre-tax dollar',pctX(z.rateIn),'tot'),
+  'Social Security and Medicare payroll taxes apply either way, so they’re left out. Uses the standard deduction, not itemized deductions.');
+ const qL=Math.min(d.qcdLate,z.levelW);
+ const b=hI('Tax on the way out, next dollar',pctS(z.outNext),`Your pre-tax money at ${ret}, taken out in equal amounts from ${ret} to ${q.planAge}, sits on top of Social Security. This is the rate on the last dollar of a typical year.`,
+  hR(`Pre-tax projected at ${ret}`,fmt$(z.pre))+hR(`Taken out evenly over ${d.N} years, still growing ${growTxt(q)}`,fmt$(z.levelW)+' a year')
+  +(qL>0?hR('Less what goes to charity through QCDs, never taxed',neg(qL)):'')
+  +(q.ss>0?hR(`Plus the taxable part of ${fmt$(q.ss)} of Social Security`,'+'+fmt$(L.ssT)):'')
+  +hR('Less deductions: standard, plus the 65-and-over amount',neg(L.ded))+hR('Taxable income',fmt$(L.ordTaxable),'sub')
+  +hR(`Federal rate on the last dollar <i>(${brTxt(q,z.outNextFed)})</i>`,pct(z.outNextFed))
+  +hR(st.retireExempt?`${st.name} doesn’t tax retirement withdrawals`:`${st.name} income tax`,'+'+pctX(z.outNext-z.outNextFed))
+  +hR('Tax on the next dollar out',pctX(z.outNext),'tot'));
+ const R=z.rows,pk=pickRows(R,[x=>x.ss>0,x=>x.qcd>0]);
+ const c=hI('Average if you fill to the sweet spot',pctS(z.avgOut),`If every year from ${ret} to ${q.planAge} you take out exactly enough to reach the top of the ${pct(q.target)} bracket, this is the tax on all of it as a share of everything that comes out. Years before Social Security fill the lower brackets first, which pulls the average down.`,
+  hT(['Age','Social Security','Out to your line','Tax on it','Rate'],pk.map(i=>{const x=R[i],o=x.W+x.qcd;return [x.age,x.ss?fmtK(x.ss):'–',fmtK(o),fmtK(x.wTax),pctS(o>0?x.wTax/o:0)];}))
+  +hR(`Average over all ${R.length} years, each valued at age ${ret}`,pctS(z.avgOut),'tot'),
+  `Later years count for less: money still in the account keeps growing ${growTxt(q)}, so each year is discounted at that rate.${q.qcd>0?' QCDs leave the IRA untaxed, which lowers the average.':''}`);
+ const sideTax=Math.max(0,d.sideGain)*(.15+st.cg);
+ const e=hI(`$1,000 saved today, spendable at ${ret}`,'',`Both routes grow the same way. The difference is when the tax is paid, and what the tax skipped today grows into.`,
+  `<div class="how-sub">Roth</div>`+hR(`$1,000 grows ${n} years at ${growTxt(q)}`,fmt$(z.roth1k))+hR('Comes out tax-free',fmt$(z.roth1k),'tot')
+  +`<div class="how-sub">Pre-tax</div>`+hR('$1,000 grows the same way',fmt$(z.roth1k))+hR(`Less ${pctS(z.outNext)} tax on the way out`,neg(z.roth1k*z.outNext))
+  +hR(`Plus the ${fmt$(1000*z.rateIn)} of tax skipped today, invested in a taxable account that grows 0.6% a year slower (for tax on its dividends)`,'+'+fmt$(d.side))
+  +hR(`Less tax on that account’s gain: 15% federal${st.cg?` and ${pctS(st.cg)} ${st.name}`:''}`,neg(sideTax))
+  +hR('Pre-tax route, total',fmt$(z.pre1k),'tot'));
+ const lf=z.life;
+ const f=hI('One year without a paycheck',pctS(lf.tax12/lf.amt12),'With no wages that year, the standard deduction and the low brackets are open for Roth conversions.',
+  hR('Standard deduction',fmt$(T.std))+hR(`Plus the 10% and 12% brackets, to ${fmt$(T.br[1])} of taxable income`,'+'+fmt$(T.br[1]))+hR('Room to convert at 12% or less',fmt$(lf.amt12),'sub')
+  +hR(`Tax on it${st.retireExempt?` <i>(${st.name} doesn’t tax conversions)</i>`:` <i>(federal and ${st.name})</i>`}`,fmt$(lf.tax12))+hR('Overall rate',pctS(lf.tax12/lf.amt12),'tot')
+  +hR(`Going on to the top of 22% (${fmt$(T.br[2])}) opens ${fmt$(lf.amt22)}, with ${fmt$(lf.tax22)} of tax`,pctS(lf.tax22/lf.amt22)));
+ return {t:'Rate in, rate out',h:a+b+c+e+f+howSrc(q)};}
+function howD2Sweet(){const q=S2.q,z=S2.z,d=z.det,T=TAX[q.ty][q.filing],Y=TAX[q.ty],ret=q.retireAge,n=Math.max(0,ret-q.age);
+ const R=z.rows,pk=pickRows(R,[x=>x.age>=65,x=>x.ss>0,x=>x.qcd>0]);
+ const a=hI('Sweet spot',fmtK(z.sweet),`The most pre-tax money you could have at ${ret} and still take all of it out at ${pct(q.target)} or less by ${q.planAge}. Each year’s room is the top of the ${pct(q.target)} bracket (${fmt$(z.top)} of taxable income), plus that year’s deductions, less the taxable part of Social Security once it starts.${q.qcd>0?` Giving through QCDs from 70½ (up to ${fmt$(Y.qcd)} from each IRA) leaves untaxed, so it adds room.`:''}`,
+  hT(['Age','Social Security','Room to your line',q.qcd>0?'Giving':''].filter(Boolean),pk.map(i=>{const x=R[i];const r=[x.age,x.ss?fmtK(x.ss):'–',fmtK(x.W)];if(q.qcd>0)r.push(x.qcd?fmtK(x.qcd):'–');return r;}))
+  +hR(`All ${R.length} years added up, each valued at age ${ret}`,fmt$(z.sweet),'tot'),
+  `Each year is discounted at ${pctS(d.r)}, since money waiting in the account keeps growing.`);
+ const b=hI(`Projected pre-tax at ${ret}`,fmtK(z.pre),'',
+  hR('Pre-tax saved today',fmt$(q.preBal))+hR(`Grown ${n} years at ${growTxt(q)}`,fmt$(q.preBal*d.gn))
+  +hR(`Plus ${fmt$(d.preDef)} of pre-tax deferrals and ${fmt$(q.employer)} from your employer each year, grown the same way`,'+'+fmt$((d.preDef+q.employer)*d.AF))
+  +hR(`Projected at ${ret}`,fmt$(z.pre),'tot'));
+ const c=!isFinite(z.pacePerYear)?'':z.pacePerYear<=0?hI('Pre-tax pace to get there','Already there',`Today’s balance and the employer money still to come grow past the sweet spot by ${ret}.`):
+  hI('Pre-tax pace to get there',fmtK(z.pacePerYear),'',
+   hR('Sweet spot',fmt$(z.sweet))+hR('Less what today’s balance and employer money grow to',neg(z.sweet-z.gap))+hR('Still to save',fmt$(z.gap),'sub')
+   +hR(`Divided by ${d.AF.toFixed(1)}: what $1 saved each year until ${ret} grows to`,'÷ '+d.AF.toFixed(1))+hR('Pre-tax deferrals a year',fmt$(z.pacePerYear),'tot'),
+   `The ${q.ty} limit on 401(k) deferrals is ${fmt$(Y.k401)} per person, plus ${fmt$(Y.catchup)} at 50 and over. “Ways to save pre-tax,” on the priorities screen, lists the other places pre-tax money can go.`);
+ const dv=divisor(z.rmdAge);
+ const e=hI('First required withdrawal',fmtK(z.rmd),`Left alone, pre-tax money has a yearly minimum to take out from ${z.rmdAge}${z.rmdAge===75?' (75 for anyone born in 1960 or later)':''}.`,
+  hR(`Pre-tax at ${ret}, left untouched`,fmt$(z.pre))+hR(`Grown to age ${z.rmdAge}`,fmt$(z.balAtRmd))+hR(`Divided by ${dv}, the IRS Uniform Lifetime Table factor at ${z.rmdAge}`,'÷ '+dv)
+  +hR('First required withdrawal',fmt$(z.rmd),'tot')+hR(`Added to ${fmt$(q.ss)} of Social Security, its last dollar is taxed at`,pct(z.rmdBr)));
+ return {t:'The sweet spot',h:a+b+c+e+howSrc(q)};}
+function howD2Path(){const q=S2.q,z=S2.z,ps=S2.paths,sp=ps&&ps.sweet;
+ const v=!sp||!sp.n?'':sp.sw==null?`Pre-tax to ${q.retireAge}`:sp.sw===q.age?'Roth from now':`Switch at ${sp.sw}`;
+ return {t:'Your saving path',h:hI('Where each year’s savings go',v,'',hUL([
+  `Pre-tax deferrals go first, until the pre-tax bucket is on pace to reach the sweet spot (${fmtK(z.sweet)}) by ${q.retireAge}, counting the employer money still to come. After that, the same deferral dollars go Roth, and the pre-tax balance keeps growing on its own.`,
+  'Employer money always goes pre-tax.',
+  `The tax skipped by saving pre-tax (${pctS(z.rateIn)} of each dollar) is invested in the taxable account, so both routes cost the same take-home pay.`,
+  `Other savings, ${fmt$(q.otherSave)} a year, go to the taxable account.`,
+  'A year off stops all saving that year, employer money included.',
+  `“As you save today” keeps your current split (${Math.round((1-q.rothShare)*100)}% pre-tax, ${Math.round(q.rothShare*100)}% Roth) every year, for comparison.`,
+  `Balances grow ${growTxt(q)}; taxable grows 0.6% a year slower, for the tax on its dividends.`]))+howSrc(q)};}
+function howD2Prio(){const q=S2.q,z=S2.z,rt=S2.rt||route(z,q),lr=rankOf('legacy'),hr=rankOf('hedge'),er=rankOf('early'),h=q.heirRate;
+ let out=z.outNext,rows=hR('Tax on the next dollar out in retirement',pctS(out));
+ if(lr){const nx=lr===1?Math.max(out,h):lr===2?Math.max(out,(out+h)/2):Math.max(out,out*.75+h*.25);rows+=hR(`Legacy is #${lr}, so your heirs’ ${pctS(h)} counts ${lr===1?'in full':lr===2?'for half':'for a quarter'}`,pctS(nx));out=nx;}
+ if(hr){const add=hr===1?.05:hr===2?.03:.02;out+=add;rows+=hR(`Hedge is #${hr}: add ${Math.round(add*100)} points in case rates rise`,pctS(out));}
+ rows+=hR('Rate coming out, as weighed',pctS(rt.outEff),'tot');
+ const a=hI('The rate coming out, weighed by your priorities',pctS(rt.outEff),'Your ranking changes which rate counts. Money you never spend is taxed at your heirs’ rate, not yours, and a hedge adds a margin for higher rates later.',rows);
+ const hedged=(hr===1&&rt.preShare===.7)||(hr===2&&rt.preShare===.85);
+ const dec=z.rateIn>rt.outEff+.02?'more than 2 points above':z.rateIn<rt.outEff-.02?'more than 2 points below':'within 2 points of';
+ const why=rt.preShare===1?'so deferrals go pre-tax':rt.preShare===0?'so deferrals go Roth':hedged?`so deferrals lean pre-tax, with ${Math.round((1-rt.preShare)*100)}% kept in Roth for the hedge`:'so deferrals split half and half';
+ const roD=q.deferral*(1-rt.preShare);
+ const b=hI('Where deferrals go',`${Math.round(rt.preShare*100)}% pre-tax`,`The ${pctS(z.rateIn)} skipped going in is ${dec} the ${pctS(rt.outEff)} coming out, ${why}.`,
+  hR('401(k) deferrals, pre-tax',fmt$(q.deferral*rt.preShare))+hR('Employer money, always pre-tax',fmt$(q.employer))+hR('Pre-tax this year',fmt$(rt.pre),'tot')
+  +(roD>0?`<div class="how-sub">Also</div>`+hR('401(k) deferrals, Roth',fmt$(roD)):''));
+ const c=q.otherSave>0?hI('Other savings',fmtK(q.otherSave)+' a year',er===1?'With retiring early at #1, other savings stay in the taxable account, which can be reached before 59½ without a penalty.':`Money that’s already been taxed can still go Roth: up to ${fmt$(TAX[q.ty].ira)} per person a year through a backdoor Roth (a nondeductible IRA contribution, then converted). It works cleanly only with no other pre-tax IRA money, because of the pro-rata rule.`,
+  hR('Backdoor Roth',fmt$(rt.rothO))+hR('Taxable account',fmt$(rt.taxable))):'';
+ return {t:'Your priorities',h:a+b+c+`<p class="how-p how-n" style="margin-top:14px">A rule of thumb for splitting this year’s savings, not an optimization: it compares the rate going in with the rate coming out, weighed by what you ranked.</p>`+howSrc(q)};}
+function howD2Ways(){const q=S2.q,z=S2.z,rt=S2.rt||route(z,q),Y=TAX[q.ty],ty=q.ty,ret=q.retireAge;
+ const preDef=q.deferral*rt.preShare;
+ const cu=q.age>=60&&q.age<=63?Y.superCatch:q.age>=50?Y.catchup:0,cuRoth=cu>0&&q.wages>Y.rothCatch;
+ const lim=Y.k401+(cuRoth?0:cu);
+ const lead=isFinite(z.pacePerYear)&&z.pacePerYear>lim?`Landing on the ${fmtK(z.sweet)} sweet spot by ${ret} would take about ${fmtK(z.pacePerYear)} a year of pre-tax deferrals, more than one 401(k) takes. These are the other places pre-tax money can go, with each one’s ${ty} limit.`
+  :`These are the places pre-tax money can go, with each one’s ${ty} limit. Which are open depends on the employer’s plans and the household’s income.`;
+ const fs=q.filing==='MFJ'?'MFJ':'S',pd=Y.iraDed[fs],magi=Math.max(0,q.wages-preDef),noDed=magi>=pd[1];
+ const items=[
+  hI('This year’s pre-tax savings',fmtK(rt.pre),lead,hR('Your 401(k) deferrals, pre-tax',fmt$(preDef))+hR('Employer money',fmt$(q.employer))+hR('Pre-tax this year, based on your priorities',fmt$(rt.pre),'tot')),
+  hI('401(k), 403(b) or TSP: your deferrals',fmt$(lim),`${fmt$(Y.k401)} a person, plus ${fmt$(Y.catchup)} at 50 and over (${fmt$(Y.superCatch)} at 60 to 63). It’s one limit across all these plans, so a second job’s 401(k) shares it; a working spouse with a plan has a limit of their own.${cuRoth?` With wages over ${fmt$(Y.rothCatch)}, catch-ups have to go Roth.`:''}`,
+   hR('Going in now, pre-tax and Roth',fmt$(q.deferral))+hR('Room left this year',fmt$(Math.max(0,lim-q.deferral)),'tot')),
+  hI('Employer contributions',`Up to ${fmtK(Y.dc)}`,`Match and profit-sharing money is pre-tax. A plan can take in up to ${fmt$(Y.dc)} a person in total, counting your own deferrals (catch-ups on top). Plan rules decide how much of that room the employer uses; room left can also take after-tax contributions, which are headed for Roth, not pre-tax.`,
+   hR('Going in now, deferrals and employer',fmt$(q.deferral+q.employer))+hR('Room under the cap',fmt$(Math.max(0,Y.dc-q.deferral-q.employer)),'tot')),
+  hI('457(b) plan',fmt$(Y.k401),'Offered by state and local governments and some nonprofits. A governmental 457(b) has its own limit, on top of a 401(k) or 403(b), and no 10% penalty for taking money out after leaving the job. In a nonprofit’s 457(b), the money stays the employer’s until it’s paid out.'),
+  hI('Nonqualified deferred compensation','No IRS limit','Some employers let executives put off part of their salary or bonus. Tax waits until it’s paid, on a schedule chosen in advance. The trade-off: it’s the employer’s promise rather than a separate account, so it depends on the employer’s finances, and the payout dates are hard to change.'),
+  hI('Health savings account',`${fmt$(Y.hsa.fam)} family`,`With an HSA-eligible health plan: ${fmt$(Y.hsa.self)} for self-only coverage or ${fmt$(Y.hsa.fam)} for a family, plus ${fmt$(Y.hsa.catch)} at 55 and over. Deductible going in, untaxed for medical costs at any age; after 65, other withdrawals are taxed like an IRA. Through payroll it also skips Social Security and Medicare tax. Since 2026, bronze and catastrophic marketplace plans count as eligible.`),
+  hI('Traditional IRA',noDed?'Not deductible here':fmt$(Y.ira),`${fmt$(Y.ira)} a person, plus ${fmt$(Y.iraCatch)} at 50 and over. With a workplace plan, the deduction phases out between ${fmt$(pd[0])} and ${fmt$(pd[1])} of income${fs==='MFJ'?' (married filing jointly)':''}${noDed?`, so at about ${fmtK(magi)} a contribution isn’t deductible; it can still be the first step of a backdoor Roth`:''}.${fs==='MFJ'?` A spouse without a workplace plan can deduct theirs below ${fmt$(Y.iraDed.sp[0])} of joint income, phasing out by ${fmt$(Y.iraDed.sp[1])}.`:''}`),
+  hI('Self-employment income',`Up to ${fmtK(Y.dc)}`,`Consulting, board fees or a side business can fund a SEP IRA or a solo 401(k), with its own ${fmt$(Y.dc)} cap separate from the main employer’s plan. The employer side takes up to about 20% of net self-employment earnings; a solo 401(k)’s own deferrals share the one ${fmt$(Y.k401)} limit with your workplace plan.`),
+  hI('Cash balance plan','Rises with age','A pension-style plan for business owners and some professional partnerships, often paired with a 401(k). What can go in rises with age, so it’s largest in the 50s and 60s. It calls for steady contributions over several years, set each year by an actuary.')];
+ return {t:'Ways to save pre-tax',h:items.join('')+howSrc(q,`Limits: IRS Notice ${ty===2027?'2026-66':'2025-67'} and Rev. Proc. ${ty===2027?'2026-24':'2025-19'} (HSA). Your CPA can confirm which apply to you.`)};}
+
+/* door 1 */
+function howD1Flow(){const p=S1.p,k=S1.strat,r=S1.res[k],y=r.year0,f=y.flows,tx=y.tax,st=p.st,s=STRATS.find(x=>x.k===k);
+ const gross=f.ss+f.pension+f.ira+f.sale+f.annGain+f.annBasis+f.roth,untaxed=f.roth+Math.max(0,f.sale-f.gains)+f.annBasis;
+ let rows='';
+ if(f.ss)rows+=hR(`Social Security of ${fmt$(f.ss)}: the taxable part`,fmt$(tx.ssT));
+ if(f.pension)rows+=hR('Pension',fmt$(f.pension));
+ if(f.ira)rows+=hR('IRA withdrawals',fmt$(f.ira));
+ if(f.conv)rows+=hR('Roth conversion',fmt$(f.conv));
+ if(f.annGain)rows+=hR('Annuity gains',fmt$(f.annGain));
+ rows+=hR('Less deductions: standard, plus the 65-and-over amounts',neg(tx.ded))+hR('Ordinary taxable income',fmt$(tx.ordTaxable),'sub')
+  +hR(`Federal tax on it, bracket by bracket <i>(the last dollar is in the ${pct(tx.marginal)} bracket)</i>`,fmt$(tx.fedOrd));
+ if(f.gains>0)rows+=hR(`Long-term gains: ${fmt$(f.gains)} of the ${fmt$(f.sale)} sold, taxed at 0, 15 or 20% on top of the rest`,fmt$(tx.cgTax));
+ if(tx.niit>0)rows+=hR(`Net investment income tax: 3.8% of gains above ${fmt$(LAW.niit[y.filing])} of income`,fmt$(tx.niit));
+ if(tx.state>0)rows+=hR(`${st.name}${st.retireExempt?' <i>(gains only; IRA money and Social Security aren’t taxed)</i>':''}`,fmt$(tx.state));
+ rows+=hR('Tax this year',fmt$(tx.total),'tot');
+ const a=hI('Tax this year',fmtK(tx.total),`Under “${s.name}”: ${s.short}`,rows,untaxed>0?`Also drawn and not taxed: ${fmt$(untaxed)} from Roth, the cost basis of what was sold, and annuity principal.`:'');
+ const b=hI('Share of income to tax',pctS(gross>0?tx.total/gross:0),'',hR('Tax this year',fmt$(tx.total))+hR('Divided by everything drawn to spend: Social Security, pension, IRA, sales, annuity and Roth','÷ '+fmt$(gross))+hR('Share of income to tax',pctS(gross>0?tx.total/gross:0),'tot'),'Roth conversions aren’t counted as money drawn, since they stay invested.');
+ const base=k==='bc'?S1.res.bl:k==='fc'?S1.res.tf:null;let c;
+ if(base&&f.conv>1){const bn=STRATS.find(x=>x.k===(k==='bc'?'bl':'tf')).name,extra=tx.total-base.year0.tax.total;
+  c=hI('Cost to move each $1',Math.round(extra/f.conv*100)+'¢','',hR('Tax this year, with the conversion',fmt$(tx.total))+hR(`Tax under “${bn},” the same year without converting`,neg(base.year0.tax.total))+hR('Extra tax from converting',fmt$(extra),'sub')+hR(`Divided by the ${fmt$(f.conv)} moved to Roth`,'÷ '+fmt$(f.conv))+hR('Cost to move each $1',Math.round(extra/f.conv*100)+'¢','tot'),
+   `Left in the IRA instead, that dollar is taxed at your heirs’ rate, ${pctS(p.heirRate)}, or at yours when you take it out.`);}
+ else c=hI('Cost to move each $1','–','This strategy doesn’t convert. “Blended + convert” and “Full convert” show the cost of each dollar moved to Roth.');
+ return {t:'This year’s tax',h:a+b+c+howSrc(p)};}
+function howD1Ahead(){const p=S1.p,k=S1.strat,r=S1.res[k],s=STRATS.find(x=>x.k===k),lg=r.legacy,h=p.heirRate;
+ const a=hI('Lifetime tax',fmtK(r.lifeTax),'',hUL([`Every year repeats “${s.name}”: ${s.short}`,`Balances grow ${growTxt(p)} (${pctS(p.growth)} growth, ${pctS(p.infl)} inflation), so every figure is in today’s dollars. Lifetime tax adds up each year’s tax.`,
+  'Required withdrawals start at 73, or 75 for anyone born in 1960 or later, using the IRS Uniform Lifetime Table.',
+  p.married?`The plan runs to ages ${p.leA} and ${p.leB}. After the first death, the survivor files single, keeps the larger Social Security benefit and spends ${Math.round(p.survPct*100)}% as much.`:`The plan runs to age ${p.leA}.`,
+  'Tax on Roth conversions is paid from the taxable account.']));
+ const b=hI('To heirs, after their tax',fmtK(lg.total),'What’s left when the plan ends, after your heirs’ tax.',
+  hR('Taxable account: the step-up in basis wipes out the gain',fmt$(lg.taxable))+hR('Roth: passes whole',fmt$(lg.roth))
+  +hR(`IRA of ${fmt$(lg.iraGross)}, less your heirs’ ${pctS(h)}`,fmt$(lg.ira))+(lg.annGross>0?hR(`Annuity of ${fmt$(lg.annGross)}, its gain taxed at ${pctS(h)}`,fmt$(lg.annuity)):'')
+  +hR('To heirs, after their tax',fmt$(lg.total),'tot'));
+ return {t:'The years ahead',h:a+b+howSrc(p)};}
+function howD1Heirs(){const p=S1.p,h=p.heirRate,ab=p.annBasisPct;
+ return {t:'What heirs keep',h:hI('Per $1 left to your children','',`Your heirs’ rate (${pctS(h)}) is your estimate of the bracket they’ll be in.`,
+  hR('Taxable account: the step-up in basis wipes out the gain','$1.00')+hR('Roth: comes out tax-free','$1.00')+hR(`IRA: $1 less your heirs’ ${pctS(h)}`,'$'+(1-h).toFixed(2))
+  +hR(`Annuity: the ${Math.round(ab*100)}% that’s principal passes whole; the gain is taxed at ${pctS(h)}`,'$'+(ab+(1-ab)*(1-h)).toFixed(2)),
+  'An inherited IRA generally has to be emptied within 10 years, often during your heirs’ peak earning years. Annuity gains get no step-up.')
+  +hI('Per $1 left to charity','$1.00','A charity pays no income tax, so every bucket is worth a full dollar to it. The IRA is worth the least to your children, which makes it the natural bucket to give.')+howSrc(p)};}
+function howGen(door){const o=door==='d1'?S1.p:S2.q;
+ return {t:'Assumptions behind every screen',h:hUL([`Every amount is in today’s dollars: ${pctS(o.growth)} growth and ${pctS(o.infl)} inflation, or ${growTxt(o)}. Tax brackets and deductions are assumed to rise with inflation.`,
+  'Federal tax uses the ordinary brackets, with long-term gains stacked on top at 0, 15 or 20%, the 3.8% net investment income tax, and the rules for how much Social Security is taxed. Thresholds set in law and not raised for inflation shrink a little each year in today’s dollars.',
+  'Uses the standard deduction, not itemized deductions.',
+  door==='d1'?'The extra $6,000 deduction for each person 65 and over applies through 2028 under current law, and phases out at higher incomes.':'Taxable savings grow 0.6% a year slower than the other buckets, for the tax on dividends and interest.',
+  door==='d1'?'Medicare premium surcharges (IRMAA) are a note to consider, not part of the math.':'',o.st.note])+howSrc(o)};}
+
+const HOW_T={'d2-stand':howD2Stand,'d2-rate':howD2Rate,'d2-sweet':howD2Sweet,'d2-path':howD2Path,'d2-prio':howD2Prio,'d2-ways':howD2Ways,
+ 'd1-flow':howD1Flow,'d1-ahead':howD1Ahead,'d1-heirs':howD1Heirs,'d1-gen':()=>howGen('d1'),'d2-gen':()=>howGen('d2')};
+const HOW_TABS={'d2-prio':['d2-prio','d2-ways'],'d2-ways':['d2-prio','d2-ways']},HOW_TL={'d2-prio':'How it’s figured','d2-ways':'Ways to save pre-tax'};
+function howSlideTopic(){const sl=PV.slides[PV.i],t=PV.door+'-'+(sl?sl.id:'');return HOW_T[t]?t:PV.door+'-gen';}
+function howRender(){const o=HOW_T[HOW.topic]();$('#howT').textContent=o.t;const tabs=HOW_TABS[HOW.topic],tb=$('#howTabs');tb.hidden=!tabs;
+ tb.innerHTML=tabs?tabs.map(t=>`<button type="button" data-t="${t}" aria-pressed="${t===HOW.topic}">${HOW_TL[t]}</button>`).join(''):'';
+ const body=$('#howBody'),keep=body.scrollTop,same=body.dataset.t===HOW.topic;body.innerHTML=o.h;body.dataset.t=HOW.topic;body.scrollTop=same?keep:0;}
+function howPlace(){howEl.classList.toggle('inpv',PV.on);howLayout();if(PV.on){const top=pvEl.querySelector('.pv-top').getBoundingClientRect().bottom,bar=pvEl.querySelector('.pv-bar').getBoundingClientRect().top;howEl.style.top=top+'px';howEl.style.bottom=Math.max(0,innerHeight-bar+8)+'px';}else{howEl.style.top='';howEl.style.bottom='';}}
+/* In the presentation the slide moves left of the drawer when at least 1150px is left for it; in a narrower window
+   (1366 wide, or zoomed in) the drawer sits over the slide instead, so wide charts aren't squeezed. */
+function howLayout(){const want=PV.on&&HOW.open&&innerWidth-howEl.offsetWidth>=1150;if(pvEl.classList.contains('howon')===want)return false;
+ pvEl.classList.toggle('howon',want);if(PV.on){pvFit();pvGrow();pvOverflow();}return true;}
+function howOpen(topic){HOW.topic=topic&&HOW_T[topic]?topic:PV.on?howSlideTopic():'d2-gen';HOW.open=true;howEl.classList.toggle('inpv',PV.on);howRender();howPlace();
+ howEl.classList.add('on');howEl.setAttribute('aria-hidden','false');pvHowBtn.setAttribute('aria-pressed','true');
+ if(pvEl.classList.contains('howon')){const s=pvView.querySelector('.pv-slide.on');if(s&&!RM)s.animate([{opacity:.4},{opacity:1}],{duration:320,easing:'ease-out'});}
+ howEl.focus({preventScroll:true});}
+function howClose(){if(!HOW.open)return;HOW.open=false;howEl.classList.remove('on');howEl.setAttribute('aria-hidden','true');pvHowBtn.setAttribute('aria-pressed','false');
+ if(pvEl.classList.contains('howon')){pvEl.classList.remove('howon');if(PV.on){pvFit();pvGrow();pvOverflow();pvView.focus({preventScroll:true});}}}
+function howToggle(topic){if(HOW.open&&(!topic||topic===HOW.topic))howClose();else howOpen(topic);}
+/* keeps an open drawer current: follows the slide in the presentation, and redraws after any input change */
+function howSync(){if(!HOW||!HOW.open)return;if(PV.on){const t=howSlideTopic(),tabs=HOW_TABS[t];if(!(t===HOW.topic||(tabs&&tabs.includes(HOW.topic))))HOW.topic=t;}howRender();howPlace();}
+howEl.querySelector('.how-x').onclick=howClose;
+$('#howTabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;HOW.topic=b.dataset.t;howRender();});
+pvHowBtn.onclick=()=>howToggle();
+const HOW_IC='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg>';
+$$('.how-link').forEach(b=>{b.insertAdjacentHTML('afterbegin',HOW_IC);b.addEventListener('click',()=>howOpen(b.dataset.how));});
+window.addEventListener('resize',()=>{if(HOW.open)howPlace();});
+
 document.addEventListener('keydown',e=>{const t=e.target,k=e.key,mod=e.metaKey||e.ctrlKey||e.altKey;
  const field=t&&t.closest?t.closest('input:not([type=range]),select,textarea'):null;
- if(!PV.on){if(!field&&!mod&&(k==='p'||k==='P')){e.preventDefault();pvEnter(0);}return;}
- if(field){if(k==='Escape'){e.preventDefault();if(t.closest('#pvPop')){pvPopClose();pvChip.focus();}else t.blur();}return;}
+ if(!PV.on){if(HOW.open&&k==='Escape'&&!field){e.preventDefault();howClose();return;}if(!field&&!mod&&(k==='p'||k==='P')){e.preventDefault();pvEnter(0);}return;}
+ if(field){if(k==='Escape'&&!t.classList.contains('pv-tin')){e.preventDefault();if(t.closest('#pvPop')){pvPopClose();pvChip.focus();}else t.blur();}return;}
  if(t&&t.type==='range'&&k.startsWith('Arrow'))return;
- if(k==='Escape'){e.preventDefault();if(!pvPop.hidden)pvPopClose();else pvExit();return;}
+ if(k==='Escape'){e.preventDefault();if(!pvPop.hidden)pvPopClose();else if(HOW.open)howClose();else pvExit();return;}
  if(k==='ArrowRight'||k==='PageDown'||(k===' '&&!(t.closest&&t.closest('button')))){e.preventDefault();pvNext();}
  else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();pvPrev();}
  else if(k==='Home'){e.preventDefault();pvGo(0,-1);}else if(k==='End'){e.preventDefault();pvGo(PV.slides.length-1,1);}
  else if(!mod&&(k==='n'||k==='N'))pvEl.querySelector('#pvNotesBtn').click();
+ else if(!mod&&(k==='h'||k==='H'))howToggle();
  else if(!mod&&(k==='f'||k==='F'))pvEl.querySelector('#pvFull').click();
  else if(!mod&&(k==='a'||k==='A'))pvAll();},true);
 pvView.addEventListener('scroll',pvOverflow,{passive:true});

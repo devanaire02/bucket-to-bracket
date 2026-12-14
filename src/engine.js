@@ -9,21 +9,27 @@
    irmaa: where Medicare's first surcharge starts, on income from irmaaBase.
    k401/catchup/superCatch: 401(k) deferral, 50+ catch-up, 60–63 catch-up. rothCatch: wages above which catch-ups go Roth.
    ira: IRA contribution limit. qcd: qualified charitable distribution limit per person.
-   estate: federal exemption per person; IL: Illinois exemption per person (not portable). */
+   estate: federal exemption per person; IL: Illinois exemption per person (not portable).
+   dc: most a defined-contribution plan can take in per person per employer, §415(c) (catch-ups on top).
+   iraCatch: IRA catch-up at 50+. iraDed: income range where a traditional IRA deduction phases out when covered
+   by a workplace plan (S, MFJ), and for a spouse who isn't covered but whose spouse is (sp).
+   hsa: HSA limits for self-only and family coverage, and the 55+ catch-up (set in law, not indexed). */
 const TAX={
- 2026:{source:'IRS Rev. Proc. 2025-32 and Notice 2025-67; CMS 2026 Medicare premium fact sheet; senior deduction from P.L. 119-21; Illinois from 35 ILCS 405',lastVerified:'2026-12-13',
+ 2026:{source:'IRS Rev. Proc. 2025-32, Notice 2025-67 and Rev. Proc. 2025-19 (HSA); CMS 2026 Medicare premium fact sheet; senior deduction from P.L. 119-21; Illinois from 35 ILCS 405',lastVerified:'2026-12-13',
   MFJ:{br:[24800,100800,211400,403550,512450,768700],std:32200,add:1650,cg0:98900,cg15:613700},
   S:{br:[12400,50400,105700,201775,256225,640600],std:16100,add:2050,cg0:49450,cg15:545500},
   senior:{amt:6000,phase:.06,thr:{MFJ:150000,S:75000}},
   irmaa:{MFJ:218000,S:109000},irmaaBase:2024,
   k401:24500,catchup:8000,superCatch:11250,rothCatch:150000,ira:7500,qcd:111000,
+  dc:72000,iraCatch:1100,iraDed:{S:[81000,91000],MFJ:[129000,149000],sp:[242000,252000]},hsa:{self:4400,fam:8750,catch:1000},
   estate:{fed:15000000,IL:4000000}},
- 2027:{source:'IRS Rev. Proc. 2026-35 and Notice 2026-66; CMS 2027 Medicare premium fact sheet; senior deduction from P.L. 119-21; Illinois from 35 ILCS 405',lastVerified:'2026-12-13',
+ 2027:{source:'IRS Rev. Proc. 2026-35, Notice 2026-66 and Rev. Proc. 2026-24 (HSA); CMS 2027 Medicare premium fact sheet; senior deduction from P.L. 119-21; Illinois from 35 ILCS 405',lastVerified:'2026-12-13',
   MFJ:{br:[25600,104050,218250,416650,529100,793650],std:33200,add:1700,cg0:102100,cg15:633600},
   S:{br:[12800,52025,109125,208325,264550,661375],std:16600,add:2100,cg0:51050,cg15:563200},
   senior:{amt:6000,phase:.06,thr:{MFJ:150000,S:75000}},
   irmaa:{MFJ:224000,S:112000},irmaaBase:2025,
   k401:25500,catchup:8500,superCatch:11750,rothCatch:155000,ira:7500,qcd:114000,
+  dc:75000,iraCatch:1100,iraDed:{S:[83000,93000],MFJ:[133000,153000],sp:[250000,260000]},hsa:{self:4500,fam:9000,catch:1000},
   estate:{fed:15480000,IL:4000000}}
 };
 /* Set in law and not indexed, so they shrink in today's dollars over time. */
@@ -233,8 +239,10 @@ function sweetSpot(q){
  const cNow={ty,filing,n65:0,defl:1,seniorOK:false,st};
  const yr12=T.br[1]+T.std,yr22=T.br[2]+T.std;
  const life={amt12:yr12,tax12:calcTax({conv:yr12},cNow).total,amt22:yr22,tax22:calcTax({conv:yr22},cNow).total};
+ /* det: the working behind the figures above, for the "How it's figured" drawer */
  return {pre,roth,taxable,sweet,rateIn,fedIn,stIn,avgOut,outNext,outNextFed,levelW,rmd,rmdAge:rAge,rmdBr:rmdTax.marginal,balAtRmd,pacePerYear,
-   gap,roth1k,pre1k,sideNet,rows,life,n,top,annuityDue};
+   gap,roth1k,pre1k,sideNet,rows,life,n,top,annuityDue,
+   det:{preDef,rothDef,wageTI,r,rT,gn:g(n),gT,AF,AFT,levelTax,qcdLate,rmdTax,side,sideGain,N}};
 }
 
 if(typeof module!=='undefined')module.exports={TAX,LAW,STATES,RATES,calcTax,simulate,sweetSpot,bracketTax,STRATS,ssTaxable};

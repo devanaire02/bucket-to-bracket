@@ -179,7 +179,9 @@ table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:calc(13.
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{position:relative;border:1px solid var(--hair-2);border-radius:999px;padding:8px 14px 8px 14px;font-size:calc(13px*var(--fs));font-weight:500;background:#fff;color:var(--ink-2);transition:all .25s}
 .chip:hover{border-color:var(--accent)}
-.chip .rk{display:none;width:20px;height:20px;border-radius:50%;background:var(--ink);color:#fff;font-size:calc(11.5px*var(--fs));font-weight:600;place-items:center;margin-right:7px}
+.chip{display:inline-flex;align-items:center}
+/* the rank bubble is sized in em so it grows with the number inside it */
+.chip .rk{display:none;flex:none;width:1.75em;height:1.75em;border-radius:50%;background:var(--ink);color:#fff;font-size:calc(11.5px*var(--fs));font-weight:600;line-height:1;place-items:center;margin-right:.6em}
 .chip.on{border-color:var(--ink);background:var(--accent-50);color:var(--ink);padding-left:8px}
 .chip.on .rk{display:inline-grid}
 .reasons{list-style:none;display:grid;gap:9px;margin-top:12px}
@@ -291,6 +293,65 @@ table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:calc(13.
 .nkey span{display:inline-flex;align-items:center;gap:6px}.nkey i{width:10px;height:10px;border-radius:2px}
 /* ============ presentation ============ */
 body.presenting{overflow:hidden}
+/* ===== How it's figured: a side drawer showing where each figure comes from ===== */
+:root{--howW:clamp(360px,30vw,540px);--howWpv:clamp(330px,25vw,460px)}
+.how{position:fixed;top:0;bottom:0;right:0;width:var(--howW);z-index:70;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border-left:1px solid var(--hair);box-shadow:-30px 0 70px -30px rgba(10,20,60,.45);transform:translateX(105%);visibility:hidden;transition:transform .5s cubic-bezier(.22,.8,.24,1),visibility 0s linear .5s}
+.how.on{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.22,.8,.24,1)}
+.how.inpv{width:var(--howWpv);border:0;border-radius:16px 0 0 16px}
+.how:focus{outline:none}
+.how-h{flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:clamp(18px,1.5vw,26px) clamp(20px,1.7vw,30px) 14px;border-bottom:1px solid var(--hair)}
+.how-eb{font:600 calc(10.5px*var(--fs)) var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--hl)}
+.how-h h2{font:300 calc(26px*var(--fs))/1.15 var(--display);margin-top:6px;letter-spacing:-.005em}
+.how-x{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--hair-2);background:#fff;color:var(--ink-2);font:400 22px/1 var(--sans);cursor:pointer}
+.how-x:hover{border-color:var(--accent);color:var(--accent)}
+.how-tabs[hidden]{display:none}
+.how-tabs{display:flex;gap:3px;margin-top:12px;padding:3px;background:var(--well);border-radius:999px;width:max-content}
+.how-tabs button{font:600 calc(12px*var(--fs)) var(--sans);padding:7px 14px;border-radius:999px;border:0;background:none;color:var(--ink-3);cursor:pointer;transition:background .2s,color .2s}
+.how-tabs button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(10,20,60,.14)}
+.how-body{flex:1;min-height:0;overflow-y:auto;padding:4px clamp(20px,1.7vw,30px) 26px;scrollbar-width:thin}
+.how-i{padding:18px 0;border-bottom:1px solid var(--hair)}
+.how-k{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+.how-k h3{font:600 calc(15px*var(--fs))/1.3 var(--sans)}
+.how-k b{font:700 calc(21px*var(--fs)) var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
+.how-i p,.how-p{font-size:calc(13.5px*var(--fs));line-height:1.5;color:var(--ink-2);margin-top:6px}
+.how-i p.how-n{font-size:calc(12.5px*var(--fs));color:var(--ink-3)}
+.how-m{margin-top:10px;background:var(--well);border-radius:10px;padding:4px 14px}
+.how-r{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:7px 0;font-size:calc(13px*var(--fs));line-height:1.4;color:var(--ink-2)}
+.how-r+.how-r{border-top:1px dashed var(--hair-2)}
+.how-r b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.how-r i{font-style:normal;color:var(--ink-3)}
+.how-r.sub{border-top:1px solid var(--ink-4)}
+.how-r.sub span{color:var(--ink)}
+.how-r.tot{border-top:1.5px solid var(--ink);color:var(--ink);font-weight:600}
+.how-r.tot b{font-size:calc(14.5px*var(--fs));font-weight:700}
+.how-sub{font:600 calc(10.5px*var(--fs)) var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);padding:12px 0 2px}
+.how-t{width:100%;border-collapse:collapse;font-size:calc(12.5px*var(--fs));font-variant-numeric:tabular-nums;margin:6px 0 2px}
+.how-t th{font-weight:600;color:var(--ink-3);text-align:right;padding:6px 0 6px 10px;border-bottom:1px solid var(--ink-4);font-size:calc(11px*var(--fs))}
+.how-t td{text-align:right;padding:6px 0 6px 10px;border-bottom:1px dashed var(--hair-2);color:var(--ink-2)}
+.how-t th:first-child,.how-t td:first-child{text-align:left;padding-left:0}
+.how-ul{margin:10px 0 0;padding-left:18px;font-size:calc(13.5px*var(--fs));line-height:1.5;color:var(--ink-2)}
+.how-ul li+li{margin-top:7px}
+.how-ul li::marker{color:var(--hl)}
+.how-src{margin-top:18px;padding:14px 16px;border-radius:10px;background:var(--accent-50);font-size:calc(12px*var(--fs));line-height:1.5;color:var(--ink-2)}
+.how-src b{display:block;font:600 calc(10.5px*var(--fs)) var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.how-src p+p{margin-top:6px}
+.how-link{display:inline-flex;align-items:center;gap:6px;font:600 calc(12.5px*var(--fs)) var(--sans);color:var(--accent);background:none;border:0;padding:4px 0;cursor:pointer}
+.how-link svg{flex:none}
+.how-link:hover{text-decoration:underline;text-underline-offset:3px}
+.how-line{display:flex;justify-content:flex-end;padding:10px 4px 0}
+.sec-h .how-link{margin-top:6px}
+.cascade .how-link{margin:-6px 0 10px}
+#pv .how-link,#pv .how-line{display:none}
+#pv .how-line.keep{display:flex;justify-content:flex-start;padding:14px 0 0}
+#pv .how-line.keep .how-link{display:inline-flex;font-size:calc(13px*var(--fs))}
+/* with room to spare, the slide moves left of the drawer; in a narrower window the drawer sits over it */
+.pv.howon .pv-view,.pv.howon .pv-notes,.pv.howon .pv-bar{margin-right:calc(var(--howWpv) + 4px)}
+.pv.howon .pv-inner,.pv.howon .pv-bar{padding-right:clamp(12px,1.4vw,28px)}
+#pv.howon #flowCard .flow-ctl{flex-wrap:wrap;row-gap:6px}
+#pv.howon #flowCard .fc-lbl{flex:1 0 auto;max-width:100%}
+@media (prefers-reduced-motion:reduce){.how,.how.on{transition:none}}
+@media print{.how{display:none!important}}
+
 .pv{--champ:#7fcbff;--cream:#e8ecf8;--sage:#8f9bc4;--sage2:#aebae0;--hairc:rgba(174,186,224,.3);--pvbg:#17235b;position:fixed;inset:0;z-index:60;display:none;flex-direction:column;color:#fff;background:radial-gradient(120% 90% at 85% 0%,#24398f 0%,#16225a 45%,#0d1538 100%);font-family:var(--sans)}
 .pv.on{display:flex}
 .pv button{font-family:inherit;cursor:pointer}
@@ -341,6 +402,11 @@ body.presenting{overflow:hidden}
 .pv-tile .k i{width:10px;height:10px;transform:rotate(45deg);flex:none}
 .pv-tile .s{font-size:calc(12px*var(--fs));color:var(--sage2);margin-top:3px;line-height:1.35}
 .pv-tile .v{font-weight:700;font-stretch:92%;font-size:min(calc(40px*var(--fs)),24cqi);line-height:1;letter-spacing:-.02em;margin-top:12px;color:#fff}
+/* Amounts on a slide that can be changed in place: a dashed underline shows on hover */
+.pv-edit{font:inherit;color:inherit;letter-spacing:inherit;line-height:inherit;background:none;border:0;border-bottom:1.5px dashed transparent;padding:0;cursor:text;transition:border-color .2s}
+.pv-edit:hover,.pv-edit:focus-visible{border-bottom-color:rgba(127,203,255,.7);outline:none}
+.pv-tin{font:inherit;color:#fff;letter-spacing:inherit;line-height:inherit;width:100%;min-width:0;background:rgba(255,255,255,.1);border:1px solid rgba(127,203,255,.7);border-radius:6px;padding:0 6px;margin:-1px -7px}
+.pv-tin:focus{outline:none;box-shadow:0 0 0 3px rgba(127,203,255,.25)}
 .pv-tile .sv{display:inline-block;margin-top:10px;font:600 calc(10.5px*var(--fs)) var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ)}
 .pv-rules{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.6vh,24px)}
 .pv-rules li{border:1px solid var(--hairc);border-radius:12px;background:rgba(255,255,255,.06);padding:20px 22px;transition:background .4s}
@@ -592,10 +658,11 @@ body.presenting{overflow:hidden}
      <div class="kpi"><div class="k">Moved to Roth</div><div class="v num" id="kRoth">$0</div><div class="s" id="kRothS">&nbsp;</div></div>
      <div class="kpi"><div class="k">Cost to move each $1</div><div class="v num" id="kCost">&ndash;</div><div class="s" id="kCostS">&nbsp;</div></div>
     </div>
+    <div class="how-line"><button type="button" class="how-link" data-how="d1-flow">How these are figured</button></div>
    </div>
 
    <section class="sec" id="riverSec">
-    <div class="sec-h"><div><h2>The years ahead</h2><p>The same choice repeated every year until the plan ends. Shown in today&rsquo;s dollars so the numbers stay comparable.</p></div>
+    <div class="sec-h"><div><h2>The years ahead</h2><p>The same choice repeated every year until the plan ends. Shown in today&rsquo;s dollars so the numbers stay comparable.</p><button type="button" class="how-link" data-how="d1-ahead">How it&rsquo;s figured</button></div>
      <div class="seg" id="riverView" style="min-width:240px"><button type="button" data-v="bal" aria-pressed="true">Bucket balances</button><button type="button" data-v="inc" aria-pressed="false">Income each year</button></div></div>
     <div class="card">
      <div class="legend" id="riverLegend"></div>
@@ -605,7 +672,7 @@ body.presenting{overflow:hidden}
    </section>
 
    <section class="sec" id="legacySec">
-    <div class="sec-h"><div><h2>What each dollar is worth to the people you leave it to</h2><p>The same dollar lands differently depending on which bucket it sits in when you die.</p></div></div>
+    <div class="sec-h"><div><h2>What each dollar is worth to the people you leave it to</h2><p>The same dollar lands differently depending on which bucket it sits in when you die.</p><button type="button" class="how-link" data-how="d1-heirs">How it&rsquo;s figured</button></div></div>
     <div class="two">
      <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="font-size:calc(17px*var(--fs))">Per $1 left behind</h3><div class="seg" id="perView" style="min-width:180px"><button type="button" data-v="kids" aria-pressed="true">To your kids</button><button type="button" data-v="charity" aria-pressed="false">To charity</button></div></div>
@@ -674,10 +741,8 @@ body.presenting{overflow:hidden}
      <div class="fld"><label>Social Security, household</label><input class="in money" id="q_ss" value="80,000"></div>
      <div class="fld"><label>Starting at age</label><input class="in" id="q_ssStart" inputmode="numeric" value="67"></div>
     </div>
-    <div class="row2">
-     <div class="fld"><label>Yearly giving from IRA</label><input class="in money" id="q_qcd" value="0"><div class="hint">QCDs, from 70&frac12;</div></div>
-     <div class="fld"><label>Spouses giving</label><div class="seg" id="q_givers"><button type="button" data-v="1" aria-pressed="true">One</button><button type="button" data-v="2" aria-pressed="false">Both</button></div></div>
-    </div>
+    <div class="fld"><label>Yearly giving from IRA</label><input class="in money" id="q_qcd" value="0"><div class="hint">QCDs, from 70&frac12;</div></div>
+    <div class="fld"><label>Giving from</label><div class="seg" id="q_givers"><button type="button" data-v="1" aria-pressed="true">One IRA</button><button type="button" data-v="2" aria-pressed="false">Both IRAs</button></div></div>
     <div class="row2">
      <div class="fld"><label>Growth per year</label><input class="in" id="q_growth" value="7.0%"></div>
      <div class="fld"><label>Inflation</label><input class="in" id="q_infl" value="2.5%"></div>
@@ -699,6 +764,7 @@ body.presenting{overflow:hidden}
      <div class="cascade">
       <h3>Rate in, rate out</h3>
       <div class="cap">What a pre-tax dollar saves today versus what it costs later.</div>
+      <button type="button" class="how-link" data-how="d2-rate">How these rates are figured</button>
       <div class="rio" id="rio"></div>
       <div class="callout" id="lifeEvent"></div>
      </div>
@@ -709,10 +775,11 @@ body.presenting{overflow:hidden}
      <div class="kpi"><div class="k">Pre-tax pace to get there</div><div class="v num" id="k2Pace">$0</div><div class="s" id="k2PaceS">&nbsp;</div></div>
      <div class="kpi"><div class="k">First required withdrawal</div><div class="v num" id="k2Rmd">$0</div><div class="s" id="k2RmdS">&nbsp;</div></div>
     </div>
+    <div class="how-line"><button type="button" class="how-link" data-how="d2-sweet">How these are figured</button></div>
    </div>
 
    <section class="sec" id="pathSec">
-    <div class="sec-h"><div><h2>Your saving path, year by year</h2><p>The same dollars every year until you retire. Pre-tax goes first until that bucket is on track for the sweet spot, then the same money goes Roth while the pre-tax balance keeps growing on its own. Today&rsquo;s dollars.</p></div>
+    <div class="sec-h"><div><h2>Your saving path, year by year</h2><p>The same dollars every year until you retire. Pre-tax goes first until that bucket is on track for the sweet spot, then the same money goes Roth while the pre-tax balance keeps growing on its own. Today&rsquo;s dollars.</p><button type="button" class="how-link" data-how="d2-path">How it&rsquo;s figured</button></div>
      <div class="seg" id="pathMode" style="min-width:250px"><button type="button" data-v="sweet" aria-pressed="true">Sweet spot path</button><button type="button" data-v="today" aria-pressed="false">As you save today</button></div></div>
     <div class="card pathcard">
      <div class="path-t" id="pathTitle">&nbsp;</div>
@@ -723,7 +790,7 @@ body.presenting{overflow:hidden}
    </section>
 
    <section class="sec" id="prioSec">
-    <div class="sec-h"><div><h2>What matters most to you?</h2><p>Tap up to three, in order. The ranking changes where the next dollar of savings goes.</p></div></div>
+    <div class="sec-h"><div><h2>What matters most to you?</h2><p>Tap up to three, in order. The ranking changes where the next dollar of savings goes.</p><button type="button" class="how-link" data-how="d2-prio">How it&rsquo;s figured</button></div></div>
     <div class="two">
      <div class="card">
       <div class="chips" id="prio"></div>
@@ -732,6 +799,7 @@ body.presenting{overflow:hidden}
      <div class="card" id="nextCard">
       <h3 style="font-size:calc(17px*var(--fs))">Where this year&rsquo;s savings would go</h3><div style="font-size:calc(12.5px*var(--fs));color:var(--ink-3);margin-bottom:14px" id="nextCap"></div>
       <div id="nextBars"></div>
+      <div class="how-line keep" style="justify-content:flex-start"><button type="button" class="how-link" data-how="d2-ways">Ways to save pre-tax</button></div>
      </div>
     </div>
    </section>
