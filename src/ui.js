@@ -37,7 +37,7 @@ $$('.doors button').forEach(b=>b.addEventListener('click',()=>{
  $$('.doors button').forEach(x=>x.setAttribute('aria-pressed',x===b?'true':'false'));placePill();
  $$('.door').forEach(d=>d.classList.toggle('on',d.id===b.dataset.door));
  window.scrollTo({top:0,behavior:RM?'auto':'smooth'});
- if(b.dataset.door==='d2'){render2(true);}else{renderFlow('play');}
+ if(b.dataset.door==='d2'){render2(true);}else{renderFlow('static');}
 }));
 window.addEventListener('resize',placePill);
 
@@ -194,13 +194,16 @@ function flowSteps(k){
  return st;}
 function renderStepCards(){const ol=$('#steps');ol.innerHTML=FD.steps.map((s,i)=>`<li tabindex="0" aria-label="Show through step ${i+1}"><div class="h"><i style="background:${s.col}"></i>${s.h}</div><div class="t">${s.t}</div><div class="v">${s.v}</div><div class="d">${s.d}</div></li>`).join('');}
 function markCards(n){$$('#steps li').forEach((li,i)=>{li.classList.toggle('on',i<n);li.classList.toggle('now',i===n-1&&n<FD.steps.length);});}
-const PACE={slow:{draw:1500,hold:2600},quick:{draw:900,hold:1000}};
-FD.at=0;FD.playing=false;FD.pace='slow';try{const v=localStorage.getItem('b2b-pace');if(PACE[v])FD.pace=v;}catch(e){}
+/* The presenter sets the pace: a step runs only on a click or key, and each step settles before the next one starts.
+   A press that arrives mid-step waits (FD.queue) and runs once the step has settled. Nothing runs on a timer. */
+const DRAW=1400;
+FD.at=0;FD.busy=false;FD.queue=null;
 function setGroupVis(gn,on,animate){const r=FD.clip[gn],x0=+r.dataset.x0,full=FL.W-x0+2;const to=on?full:0;const tok=r._tok=(r._tok||0)+1;
- if(!animate||RM){r.setAttribute('width',to);return Promise.resolve();}const from=+r.getAttribute('width');return tween(t=>{if(r._tok===tok)r.setAttribute('width',from+(to-from)*t);},on?PACE[FD.pace].draw:300,ease);}
+ if(!animate||RM){r.setAttribute('width',to);return Promise.resolve();}const from=+r.getAttribute('width');return tween(t=>{if(r._tok===tok)r.setAttribute('width',from+(to-from)*t);},on?DRAW:420,ease);}
 async function revealTo(n,animate,id){const want=new Set();FD.steps.slice(0,n).forEach(s=>s.g.forEach(x=>want.add(x)));
- GROUPS.forEach(gn=>{if(!want.has(gn)&&FD.shown.has(gn)){FD.shown.delete(gn);setGroupVis(gn,false,!!animate);}});updateFillClip();
+ const outs=[];GROUPS.forEach(gn=>{if(!want.has(gn)&&FD.shown.has(gn)){FD.shown.delete(gn);outs.push(setGroupVis(gn,false,!!animate));}});updateFillClip();
  if(n<FD.steps.length)setKpis(S1.strat,true);
+ if(animate&&outs.length){await Promise.all(outs);if(id!==FD.run)return false;}
  if(animate==='all'){const fresh=[];for(let i=0;i<n;i++)FD.steps[i].g.forEach(x=>{if(!FD.shown.has(x)){FD.shown.add(x);fresh.push(x);}});updateFillClip();markCards(n);
   await Promise.all(fresh.map(x=>setGroupVis(x,true,true)));}
  else{let k=0;while(k<n&&FD.steps[k].g.every(x=>FD.shown.has(x)))k++;markCards(animate?k:n);
@@ -209,36 +212,32 @@ async function revealTo(n,animate,id){const want=new Set();FD.steps.slice(0,n).f
   markCards(n);}
  if(id!==FD.run)return false;
  if(n>=FD.steps.length)setKpis(S1.strat,false);return true;}
-function flowGo(n,animate){n=Math.max(0,Math.min(FD.steps.length,n));const id=++FD.run;FD.playing=false;FD.at=n;flowSync();return revealTo(n,animate,id);}
-async function flowPlay(restart){const id=++FD.run;FD.playing=true;
- if(restart||FD.at>=FD.steps.length){FD.at=0;flowSync();await revealTo(0,false,id);await sleep(450);if(id!==FD.run)return;}
- flowSync();
- while(FD.at<FD.steps.length){FD.at++;flowSync();const ok=await revealTo(FD.at,true,id);if(!ok||id!==FD.run)return;
-  if(FD.at>=FD.steps.length)break;await sleep(PACE[FD.pace].hold);if(id!==FD.run)return;}
- FD.playing=false;flowSync();}
-function flowPause(){if(!FD.playing)return;FD.run++;FD.playing=false;flowSync();}
-function flowToggle(){if(FD.playing)flowPause();else flowPlay(false);}
-const FIC={play:'<svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path d="M1.5 1v10l8.5-5z" fill="currentColor"/></svg>',
- pause:'<svg width="11" height="12" viewBox="0 0 11 12" aria-hidden="true"><path d="M1.5 1h2.6v10H1.5zM6.9 1h2.6v10H6.9z" fill="currentColor"/></svg>'};
+async function flowGo(n,animate){n=Math.max(0,Math.min(FD.steps.length,n));const id=++FD.run;FD.at=n;
+ if(!animate){FD.busy=false;FD.queue=null;}else FD.busy=true;
+ flowSync();const ok=await revealTo(n,animate,id);
+ if(id!==FD.run)return false;
+ FD.busy=false;flowSync();
+ if(FD.queue){const q=FD.queue;FD.queue=null;return flowGo(q,true);}
+ if(typeof PV!=='undefined')pvDrain();
+ return ok;}
+/* A step request from the page: runs now, or waits for the current step to settle. */
+function flowReq(n){n=Math.max(0,Math.min(FD.steps.length,n));if(FD.busy){FD.queue=n;flowSync();return;}if(n!==FD.at)flowGo(n,true);}
+const flowStep=d=>flowReq(FD.at+d);
 function flowSync(){const n=FD.steps.length,at=FD.at,c=$('#flowCtl');if(!c)return;
- const pb=$('#fcPlay');pb.innerHTML=FD.playing?`${FIC.pause}Pause`:`${FIC.play}${at>=n?'Play again':at>0?'Resume':'Play'}`;pb.setAttribute('aria-pressed',FD.playing?'true':'false');
- $('#fcBack').disabled=at<=0;$('#fcNext').disabled=at>=n;$('#fcStart').disabled=at===0&&!FD.playing;$('#fcAll').disabled=at>=n;
- $('#fcLbl').innerHTML=at===0?`${n} steps. Press play, or step through them.`:`<b>Step ${at} of ${n}</b><span>${FD.steps[at-1].t}</span>`;
+ $('#fcBack').disabled=at<=0;$('#fcNext').disabled=at>=n;$('#fcStart').disabled=at===0;$('#fcAll').disabled=at>=n;
+ $('#fcLbl').innerHTML=at===0?`${n} steps. Press → or click the chart to take them one at a time.`:`<b>Step ${at} of ${n}</b><span>${FD.steps[at-1].t}</span>`;
  $('#flow').classList.toggle('stepping',at<n);
- $$('#fcPace button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===FD.pace?'true':'false'));
  if(typeof PV!=='undefined'&&PV.on&&PV.slides[PV.i]&&PV.slides[PV.i].id==='flow')pvBar();}
-$('#fcPlay').addEventListener('click',flowToggle);
-$('#fcBack').addEventListener('click',()=>flowGo(FD.at-1,true));
-$('#fcNext').addEventListener('click',()=>flowGo(FD.at+1,true));
+$('#fcBack').addEventListener('click',()=>flowStep(-1));
+$('#fcNext').addEventListener('click',()=>flowStep(1));
 $('#fcStart').addEventListener('click',()=>flowGo(0,false));
 $('#fcAll').addEventListener('click',()=>flowGo(FD.steps.length,'all'));
-$$('#fcPace button').forEach(b=>b.addEventListener('click',()=>{FD.pace=b.dataset.v;try{localStorage.setItem('b2b-pace',FD.pace);}catch(e){}flowSync();}));
-$('#flow').addEventListener('click',()=>{if(FD.at<FD.steps.length)flowGo(FD.at+1,true);});
-$('#steps').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;flowGo([...li.parentNode.children].indexOf(li)+1,true);});
-$('#steps').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const li=e.target.closest('li');if(!li)return;e.preventDefault();flowGo([...li.parentNode.children].indexOf(li)+1,true);});
+$('#flow').addEventListener('click',()=>{if(FD.at<FD.steps.length)flowStep(1);});
+$('#steps').addEventListener('click',e=>{const li=e.target.closest('li');if(!li)return;flowReq([...li.parentNode.children].indexOf(li)+1);});
+$('#steps').addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const li=e.target.closest('li');if(!li)return;e.preventDefault();flowReq([...li.parentNode.children].indexOf(li)+1);});
 $('#flowCard').addEventListener('keydown',e=>{if(typeof PV!=='undefined'&&PV.on)return;const t=e.target;if(t.closest('input,select,textarea,.strats,.seg'))return;
- if(e.key==='ArrowRight'){e.preventDefault();flowGo(FD.at+1,true);}else if(e.key==='ArrowLeft'){e.preventDefault();flowGo(FD.at-1,true);}
- else if(e.key===' '&&!t.closest('button,li')){e.preventDefault();flowToggle();}});
+ const k=e.key;if(k==='ArrowRight'||k==='PageDown'||(k===' '&&!t.closest('button,li'))){e.preventDefault();flowStep(1);}
+ else if(k==='ArrowLeft'||k==='PageUp'){e.preventDefault();flowStep(-1);}});
 let morphAnim=0;
 function renderFlow(mode){
  if(!FD.built)buildFlow();
@@ -247,13 +246,12 @@ function renderFlow(mode){
  $('#flowSub').textContent=`${STRATS.find(s=>s.k===S1.strat).name}, ${S1.p.ty}. Bands are the tax brackets. Hover any flow for its amount; click the chart to step forward.`;
  drawBands(g,S);
  if(mode==='morph'&&prevG&&!RM){const id=++morphAnim;FD.run++;
-  FD.playing=false;FD.at=FD.steps.length;GROUPS.forEach(gn=>{FD.shown.add(gn);setGroupVis(gn,true,false);});markCards(FD.steps.length);flowSync();
+  FD.busy=false;FD.queue=null;FD.at=FD.steps.length;GROUPS.forEach(gn=>{FD.shown.add(gn);setGroupVis(gn,true,false);});markCards(FD.steps.length);flowSync();
   const t0=performance.now(),ms=900;const step=now=>{if(id!==morphAnim)return;const t=Math.max(0,Math.min(1,(now-t0)/ms));FD.geom=lerpGeom(prevG,g,easeIO(t));applyGeom(FD.geom,S);if(t<1)requestAnimationFrame(step);else{FD.geom=g;applyGeom(g,S);}};requestAnimationFrame(step);
   setKpis(S1.strat,false);return;}
  FD.geom=g;applyGeom(g,S);
- if(mode==='play')flowPlay(true);
- else if(mode==='hold'){FD.run++;FD.playing=false;FD.at=0;GROUPS.forEach(gn=>{FD.shown.delete(gn);setGroupVis(gn,false,false);});updateFillClip();markCards(0);setKpis(S1.strat,true);flowSync();}
- else{FD.run++;FD.playing=false;FD.at=FD.steps.length;GROUPS.forEach(gn=>{FD.shown.add(gn);setGroupVis(gn,true,false);});updateFillClip();markCards(FD.steps.length);setKpis(S1.strat,false);flowSync();}
+ if(mode==='hold'){FD.run++;FD.busy=false;FD.queue=null;FD.at=0;GROUPS.forEach(gn=>{FD.shown.delete(gn);setGroupVis(gn,false,false);});updateFillClip();markCards(0);setKpis(S1.strat,true);flowSync();}
+ else{FD.run++;FD.busy=false;FD.queue=null;FD.at=FD.steps.length;GROUPS.forEach(gn=>{FD.shown.add(gn);setGroupVis(gn,true,false);});updateFillClip();markCards(FD.steps.length);setKpis(S1.strat,false);flowSync();}
 }
 function setKpis(k,pending){
  const r=S1.res[k],y=r.year0,f=y.flows,tx=y.tax,p=S1.p;
@@ -576,7 +574,12 @@ $('#foot2').innerHTML=`<p>The sweet spot is the value at retirement, in today&rs
 
 /* ===================== PRESENTATION ===================== */
 const EZ='cubic-bezier(.16,1,.3,1)';
-const A=(n,kf,o)=>{if(RM||!n||!n.animate)return null;return n.animate(kf,Object.assign({fill:'both',easing:EZ},o));};
+/* Animations running in the presentation. Next/Back wait until these finish (and the flow step settles). */
+const PVA=new Set();let pvQ=null;
+const A=(n,kf,o)=>{if(RM||!n||!n.animate)return null;const a=n.animate(kf,Object.assign({fill:'both',easing:EZ},o));
+ if(PV.on){PVA.add(a);a.finished.catch(()=>{}).then(()=>{PVA.delete(a);pvDrain();});}return a;};
+const pvSettled=()=>!PV.busy&&PVA.size===0&&!FD.busy;
+function pvDrain(){if(!PV.on){pvQ=null;return;}if(pvQ&&pvSettled()){const f=pvQ;pvQ=null;f();}}
 const pvIc=(p,s=14)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const PV={on:false,i:0,busy:false,slides:[],moved:[],scroll:0,door:'d1',bk:0};
 const pvEl=document.createElement('div');pvEl.id='pv';pvEl.className='pv';pvEl.setAttribute('aria-hidden','true');pvEl.setAttribute('role','region');pvEl.setAttribute('aria-label','Presentation');
@@ -693,14 +696,14 @@ function thread(box){if(!box)return null;const svg=box.querySelector('svg'),path
 function pvAnimIn(sl){
  if(sl.id==='open'){const el=sl.el;const path=thread(el.querySelector('.pv-chain'));if(RM)return;
   A(el.querySelector('.pv-open > .pv-eye'),[{opacity:0,transform:'translateY(12px)'},{opacity:1,transform:'none'}],{duration:800});
-  el.querySelectorAll('.pv-open h2 > .pv-w > span').forEach((w,i)=>A(w,[{opacity:0,transform:'translateY(110%)'},{opacity:1,transform:'none'}],{duration:1000,delay:400+i*130}));
+  el.querySelectorAll('.pv-open h2 > .pv-w > span').forEach((w,i)=>A(w,[{opacity:0,transform:'translateY(110%)'},{opacity:1,transform:'none'}],{duration:800,delay:200+i*90}));
   const n1=el.querySelectorAll('.pv-open h2 > .pv-w').length;
-  el.querySelectorAll('.pv-open h2 em .pv-w > span').forEach((w,i)=>A(w,[{opacity:0,transform:'translateY(110%)'},{opacity:1,transform:'none'}],{duration:1000,delay:400+n1*130+250+i*110}));
-  const t1=400+n1*130+900;A(el.querySelector('.pv-hair'),[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:800,delay:t1});
-  A(el.querySelector('.pv-open > .pv-lead'),[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:800,delay:t1+200});
-  if(path){const len=path.getTotalLength()||1;path.style.strokeDasharray=len;A(path,[{strokeDashoffset:len},{strokeDashoffset:0}],{duration:1800,delay:t1+500,easing:'ease-in-out'});}
-  el.querySelectorAll('.pv-node .pv-dia').forEach((d,i)=>A(d,[{transform:'rotate(45deg) scale(0)'},{transform:'rotate(45deg) scale(1)'}],{duration:500,delay:t1+600+i*300,easing:'cubic-bezier(.34,1.8,.64,1)'}));
-  el.querySelectorAll('.pv-node h4,.pv-node p').forEach((d,i)=>A(d,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:500,delay:t1+700+i*150}));
+  el.querySelectorAll('.pv-open h2 em .pv-w > span').forEach((w,i)=>A(w,[{opacity:0,transform:'translateY(110%)'},{opacity:1,transform:'none'}],{duration:800,delay:200+n1*90+150+i*80}));
+  const t1=200+n1*90+600;A(el.querySelector('.pv-hair'),[{transform:'scaleX(0)'},{transform:'scaleX(1)'}],{duration:600,delay:t1});
+  A(el.querySelector('.pv-open > .pv-lead'),[{opacity:0,transform:'translateY(16px)'},{opacity:1,transform:'none'}],{duration:700,delay:t1+100});
+  if(path){const len=path.getTotalLength()||1;path.style.strokeDasharray=len;A(path,[{strokeDashoffset:len},{strokeDashoffset:0}],{duration:1100,delay:t1+250,easing:'ease-in-out'});}
+  el.querySelectorAll('.pv-node .pv-dia').forEach((d,i)=>A(d,[{transform:'rotate(45deg) scale(0)'},{transform:'rotate(45deg) scale(1)'}],{duration:420,delay:t1+300+i*150,easing:'cubic-bezier(.34,1.8,.64,1)'}));
+  el.querySelectorAll('.pv-node h4,.pv-node p').forEach((d,i)=>A(d,[{opacity:0,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:420,delay:t1+350+i*80}));
   return;}
  if(RM)return;const head=sl.el.querySelectorAll('.pv-head > *'),body=sl.el.querySelector('.pv-body');
  head.forEach((h,i)=>A(h,[{opacity:0,transform:'translateY(34px)',clipPath:'inset(0 0 100% 0)'},{opacity:1,transform:'none',clipPath:'inset(0 0 0 0)'}],{duration:900,delay:i*90}));
@@ -717,10 +720,10 @@ function pvShow(i,dir){const sl=PV.slides[i];PV.slides.forEach((s,k)=>s.el.class
 function pvRefreshHead(sl,k){const eye=sl.el.querySelector('.pv-head > .pv-eye');if(eye)eye.textContent=`${String(k+1).padStart(2,'0')} · ${sl.label}`;if(sl.head){sl.el.querySelector('.pv-title').textContent=sl.head.t();sl.el.querySelector('.pv-lead').textContent=sl.head.l();}}
 function pvGo(i,dir){if(PV.busy||i===PV.i||i<0||i>=PV.slides.length)return;dir=dir||(i>PV.i?1:-1);pvPopClose();
  const out=PV.slides[PV.i].el.querySelector('.pv-inner');if(RM||!out.animate){pvShow(i,dir);return;}
- PV.busy=true;const an=out.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-44*dir}px)`}],{duration:320,easing:'cubic-bezier(.5,0,.75,0)'});an.onfinish=()=>{PV.busy=false;pvShow(i,dir);};}
-function pvNext(){if(PV.busy)return;const b=PV.slides[PV.i].build;if(b&&b.get()<b.n()-1){b.set(b.get()+1,true);pvBar();return;}if(PV.i<PV.slides.length-1)pvGo(PV.i+1,1);else pvExit();}
+ PV.busy=true;PVA.forEach(a=>{try{a.finish();}catch(e){}});const an=out.animate([{opacity:1,transform:'none'},{opacity:0,transform:`translateX(${-44*dir}px)`}],{duration:320,easing:'cubic-bezier(.5,0,.75,0)'});an.onfinish=()=>{PV.busy=false;pvShow(i,dir);queueMicrotask(pvDrain);};}
+function pvNext(){if(!pvSettled()){pvQ=pvNext;return;}const b=PV.slides[PV.i].build;if(b&&b.get()<b.n()-1){b.set(b.get()+1,true);pvBar();return;}if(PV.i<PV.slides.length-1)pvGo(PV.i+1,1);else pvExit();}
 function pvAll(){if(PV.busy)return;const b=PV.slides[PV.i].build;if(!b||b.get()>=b.n()-1)return;if(b.all)b.all();else b.set(b.n()-1,true);pvBar();}
-function pvPrev(){if(PV.busy)return;const b=PV.slides[PV.i].build;if(b&&b.get()>0){b.set(b.get()-1,true);pvBar();return;}if(PV.i>0)pvGo(PV.i-1,-1);}
+function pvPrev(){if(!pvSettled()){pvQ=pvPrev;return;}const b=PV.slides[PV.i].build;if(b&&b.get()>0){b.set(b.get()-1,true);pvBar();return;}if(PV.i>0)pvGo(PV.i-1,-1);}
 function pvEnter(at){if(PV.on)return;const door=$('#d2').classList.contains('on')?'d2':'d1';
  if(door==='d2')render2(false);
  PV.on=true;PV.busy=false;PV.scroll=window.scrollY;pvBuild(door);
@@ -728,7 +731,7 @@ function pvEnter(at){if(PV.on)return;const door=$('#d2').classList.contains('on'
  PV.slides.forEach(sl=>(sl.move||[]).forEach(([sel,tgt])=>{const n=document.querySelector(sel);if(n)pvMove(n,sl.el.querySelector(tgt));}));
  pvEl.classList.add('on');pvEl.setAttribute('aria-hidden','false');PV.i=at||0;
  chipFill();pvShow(PV.i,1);A(pvEl,[{opacity:0},{opacity:1}],{duration:450,fill:'none'});pvView.focus({preventScroll:true});}
-function pvExit(){if(!PV.on)return;PV.on=false;PV.busy=false;pvPopClose();pvRestore();
+function pvExit(){if(!PV.on)return;PV.on=false;PV.busy=false;pvQ=null;PVA.clear();pvPopClose();pvRestore();
  pvEl.classList.remove('on','notes');pvEl.setAttribute('aria-hidden','true');document.body.classList.remove('presenting');
  try{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});}catch(e){}
  window.scrollTo(0,PV.scroll);
@@ -768,5 +771,5 @@ window.addEventListener('resize',()=>{if(!PV.on)return;pvOverflow();const sl=PV.
 toggleSpouse();placePill();
 document.fonts&&document.fonts.ready.then(placePill);
 compute1();S2.q=readQ();S2.z=sweetSpot(S2.q);
-renderAll1('play');
+renderAll1('static');
 })();

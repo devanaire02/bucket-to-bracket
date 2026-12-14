@@ -217,16 +217,15 @@ table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:13.5px}
 /* flow transport */
 .flow-ctl{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:8px 0 10px;border-bottom:1px solid var(--hair);margin-bottom:4px}
 .fc-btns{display:flex;align-items:center;gap:6px}
-.fc-b{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 12px;border:1px solid var(--hair-2);border-radius:var(--r-sm);background:#fff;font-size:12.5px;font-weight:500;color:var(--green-900);transition:background .2s,opacity .2s}
+.fc-b{white-space:nowrap;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:32px;padding:0 12px;border:1px solid var(--hair-2);border-radius:var(--r-sm);background:#fff;font-size:12.5px;font-weight:500;color:var(--green-900);transition:background .2s,opacity .2s}
 .fc-b:hover:not(:disabled){background:var(--green-50)}
 .fc-b:disabled{opacity:.38;cursor:default}
 .fc-b.ic{width:32px;padding:0}
-.fc-b.fc-play{min-width:104px;background:var(--green-900);border-color:var(--green-900);color:#fff}
-.fc-b.fc-play:hover{background:var(--green-700)}
+.fc-b.fc-main{min-width:118px;background:var(--green-900);border-color:var(--green-900);color:#fff}
+.fc-b.fc-main:hover:not(:disabled){background:var(--green-700)}
 .fc-lbl{flex:1 1 220px;min-width:0;font-size:12.5px;color:var(--ink-3);display:flex;gap:10px;align-items:baseline;white-space:nowrap;overflow:hidden}
 .fc-lbl b{font-family:var(--mono);font-weight:500;font-size:12px;color:var(--green-900);flex:none}
 .fc-lbl span{font-family:var(--serif);font-size:15px;font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
-.fc-pace{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-3)}
 .seg.sm button{padding:5px 11px;font-size:12px}
 #flow.stepping{cursor:pointer}
 #flow:focus{outline:none}#flow:focus-visible{outline:2px solid var(--gold-500);outline-offset:2px}
@@ -237,7 +236,7 @@ table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:13.5px}
 #pv #flowCard .flow-ctl{grid-area:ctl;border-bottom:0;padding:2px 0 6px;margin:0}
 #pv #flowCard .flow-head{grid-area:head;margin:0}
 #pv #flowCard #flow{grid-area:svg}
-#pv #flowCard .fc-pace{display:none}#pv #flowCard .flow-ctl{flex-wrap:nowrap}#pv #flowCard .fc-lbl{flex:1 1 auto}
+#pv #flowCard .flow-ctl{flex-wrap:nowrap}#pv #flowCard .fc-lbl{flex:1 1 auto}
 .pv-all[hidden]{display:none}
 .pv-mixbar i.sm{padding:0;align-items:center}
 .pv-mixbar i.sm b{font-size:17px}
@@ -558,12 +557,10 @@ body.presenting{overflow:hidden}
       <div class="fc-btns">
        <button type="button" class="fc-b" id="fcStart" title="Start over: clear the chart"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Start over</button>
        <button type="button" class="fc-b ic" id="fcBack" aria-label="Previous step" title="Previous step"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2 3.5 6l4 4"/></svg></button>
-       <button type="button" class="fc-b fc-play" id="fcPlay" aria-pressed="false">Play</button>
-       <button type="button" class="fc-b ic" id="fcNext" aria-label="Next step" title="Next step"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2l4 4-4 4"/></svg></button>
+       <button type="button" class="fc-b fc-main" id="fcNext" title="Next step (→)">Next step<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2l4 4-4 4"/></svg></button>
        <button type="button" class="fc-b" id="fcAll">Show all</button>
       </div>
       <div class="fc-lbl" id="fcLbl" aria-live="polite"></div>
-      <div class="fc-pace"><span>Pace</span><div class="seg sm" id="fcPace"><button type="button" data-v="slow" aria-pressed="true">Slow</button><button type="button" data-v="quick" aria-pressed="false">Quick</button></div></div>
      </div>
      <svg id="flow" tabindex="0" viewBox="0 0 880 560" role="img" aria-label="Where this year's money comes from, how much of it counts as income, and where it goes"></svg>
      <div class="tip" id="flowTip"></div>
