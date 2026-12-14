@@ -15,7 +15,7 @@
  /* Bucket colors, mapping B (chosen Dec 13, 2026): warm means tax still owed. Tax-deferred money and annuity
     gains are warm, Roth is cool, taxable sits in between, and tax paid is the deepest orange. Keep in step with C in ui.js.
     --c-tax is the taxable bucket (the name predates the remap); tax paid is --c-paid. */
- --c-tax:#8fb3ea;--c-tax-l:#bcd1f3;--c-ira:#f2a65e;--c-ira-l:#f8cc9d;--c-roth:#2f5fe0;--c-roth-l:#7fa2f2;
+ --c-tax:#8fb3ea;--c-tax-l:#bcd1f3;--c-ira:#f2a65e;--c-ira-l:#f8cc9d;--c-roth:#2f5fe0;--c-roth-l:#7fa2f2;--c-hsa:#1a2a78;
  --c-ann:#e6c49c;--c-ann-l:#f1dcc2;--c-ss:#bcc3d0;--c-gain:#7aa3e6;--c-paid:#e0621e;--c-paid-l:#f4a77a;
  --display:'Spectral',Georgia,serif;--sans:'Archivo',system-ui,sans-serif;
  /* type grows a little on wide windows (half of an ultra-wide monitor is about 1720 px) */
@@ -77,6 +77,10 @@ select.in{appearance:none;font-family:var(--sans);background:#fff url("data:imag
 .seg button{flex:1;padding:7px 4px;font-size:calc(12.5px*var(--fs));font-weight:500;color:var(--ink-3);transition:background .25s,color .25s}
 .seg button+button{border-left:1px solid var(--hair)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.panel [hidden]{display:none!important}
+.fld label.chk{display:flex;margin:0;align-items:center;gap:9px;padding:5px 1px;font-size:calc(13px*var(--fs));color:var(--ink-2);cursor:pointer;line-height:1.3}
+.fld .chk input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--accent);cursor:pointer}
+.opens .seg{margin:2px 0 6px 25px}
 .sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
 .hint{font-size:calc(11.5px*var(--fs));color:var(--ink-4);margin-top:3px}
 .figs-hint{margin:6px 0 10px;line-height:1.4}
@@ -710,14 +714,19 @@ body.presenting{overflow:hidden}
     </div>
     <div class="hint figs-hint" id="f2Figs" aria-live="polite"></div>
     <div class="row2">
-     <div class="fld"><label>Age today</label><input class="in" id="q_age" inputmode="numeric" value="38"></div>
-     <div class="fld"><label>Retire at</label><input class="in" id="q_ret" inputmode="numeric" value="55"></div>
+     <div class="fld"><label>Your age</label><input class="in" id="q_age" inputmode="numeric" value="38"></div>
+     <div class="fld sp2"><label>Spouse&rsquo;s age</label><input class="in" id="q_age2" inputmode="numeric" value="36"></div>
     </div>
     <div class="row2">
+     <div class="fld"><label>Retire at</label><input class="in" id="q_ret" inputmode="numeric" value="55"></div>
      <div class="fld"><label>Plan to age</label><input class="in" id="q_plan" inputmode="numeric" value="95"></div>
-     <div class="fld"><label>State</label><select class="in" id="q_state"><option value="IL">Illinois</option><option value="PA">Pennsylvania</option><option value="WI">Wisconsin</option><option value="FL">Florida</option></select></div>
     </div>
-    <div class="fld"><label>Household earned income</label><input class="in money" id="q_wages" value="1,000,000"></div>
+    <div class="fld"><label>State</label><select class="in" id="q_state"><option value="IL">Illinois</option><option value="PA">Pennsylvania</option><option value="WI">Wisconsin</option><option value="FL">Florida</option></select></div>
+    <div class="row2">
+     <div class="fld"><label id="q_wagesL">Household pay</label><input class="in money" id="q_wages" value="1,000,000"></div>
+     <div class="fld sp2"><label>Spouse&rsquo;s part of it</label><input class="in money" id="q_wages2" value="0"></div>
+    </div>
+    <div class="hint sp2" style="margin:-4px 0 10px">Each person with pay gets their own 401(k) limit and catch-ups.</div>
    </div>
    <div class="grp"><div class="grp-t">Saved so far</div>
     <div class="row2">
@@ -727,11 +736,19 @@ body.presenting{overflow:hidden}
     <div class="fld"><label>Taxable</label><input class="in money" id="q_tax" value="300,000"></div>
    </div>
    <div class="grp"><div class="grp-t">Saving each year</div>
-    <div class="fld"><label>401(k) deferrals</label><input class="in money" id="q_def" value="25,500"><div class="hint" id="q_defHint">&nbsp;</div></div>
-    <div class="fld"><label>Share of deferrals going Roth</label><div class="rng"><input type="range" id="q_rothShare" min="0" max="100" step="5" value="100"><output id="q_rothShareO">100%</output></div></div>
+    <div class="fld"><label>401(k) deferrals</label><div class="seg" id="q_defMode"><button type="button" data-v="max" aria-pressed="true">Max each year</button><button type="button" data-v="set" aria-pressed="false">Set amount</button></div>
+     <input class="in money" id="q_def" value="24,500" style="margin-top:6px" hidden aria-label="401(k) deferrals a year, household"><div class="hint" id="q_defHint">&nbsp;</div></div>
+    <div class="fld"><label>Share of deferrals going Roth today</label><div class="rng"><input type="range" id="q_rothShare" min="0" max="100" step="5" value="100"><output id="q_rothShareO">100%</output></div></div>
     <div class="row2">
      <div class="fld"><label>Employer (pre-tax)</label><input class="in money" id="q_emp" value="15,000"></div>
      <div class="fld"><label>Other savings</label><input class="in money" id="q_other" value="100,000"></div>
+    </div>
+    <div class="fld opens"><label>Also open to you</label>
+     <label class="chk"><input type="checkbox" id="q_hsa" checked><span>HSA-eligible health plan</span></label>
+     <div class="seg sm" id="q_hsaCov"><button type="button" data-v="fam" aria-pressed="true">Family coverage</button><button type="button" data-v="self" aria-pressed="false">Self-only</button></div>
+     <label class="chk"><input type="checkbox" id="q_backdoor" checked><span>Backdoor Roth IRA</span></label>
+     <label class="chk"><input type="checkbox" id="q_mega"><span>After-tax 401(k) to Roth (mega backdoor)</span></label>
+     <div class="hint">Tick what the plans and health coverage allow. Other savings fill these first, in this order; a Roth IRA is added directly when income allows.</div>
     </div>
     <div class="fld"><label>A year off, at age</label><input class="in" id="q_off" inputmode="numeric" placeholder="None" value=""><div class="hint">Job change or sabbatical. Saving pauses that year.</div></div>
    </div>
@@ -779,7 +796,7 @@ body.presenting{overflow:hidden}
    </div>
 
    <section class="sec" id="pathSec">
-    <div class="sec-h"><div><h2>Your saving path, year by year</h2><p>The same dollars every year until you retire. Pre-tax goes first until that bucket is on track for the sweet spot, then the same money goes Roth while the pre-tax balance keeps growing on its own. Today&rsquo;s dollars.</p><button type="button" class="how-link" data-how="d2-path">How it&rsquo;s figured</button></div>
+    <div class="sec-h"><div><h2>Your saving path, year by year</h2><p>What goes in each year until you retire, with catch-ups as each age allows. Pre-tax goes first until that bucket is on track for the sweet spot, then the same money goes Roth while the pre-tax balance keeps growing on its own. Other savings fill the HSA and Roth accounts before taxable. Today&rsquo;s dollars.</p><button type="button" class="how-link" data-how="d2-path">How it&rsquo;s figured</button></div>
      <div class="seg" id="pathMode" style="min-width:250px"><button type="button" data-v="sweet" aria-pressed="true">Sweet spot path</button><button type="button" data-v="today" aria-pressed="false">As you save today</button></div></div>
     <div class="card pathcard">
      <div class="path-t" id="pathTitle">&nbsp;</div>
@@ -799,7 +816,7 @@ body.presenting{overflow:hidden}
      <div class="card" id="nextCard">
       <h3 style="font-size:calc(17px*var(--fs))">Where this year&rsquo;s savings would go</h3><div style="font-size:calc(12.5px*var(--fs));color:var(--ink-3);margin-bottom:14px" id="nextCap"></div>
       <div id="nextBars"></div>
-      <div class="how-line keep" style="justify-content:flex-start"><button type="button" class="how-link" data-how="d2-ways">Ways to save pre-tax</button></div>
+      <div class="how-line keep" style="justify-content:flex-start"><button type="button" class="how-link" data-how="d2-ways">Ways to save</button></div>
      </div>
     </div>
    </section>

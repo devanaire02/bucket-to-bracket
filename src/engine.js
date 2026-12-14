@@ -13,23 +13,24 @@
    dc: most a defined-contribution plan can take in per person per employer, §415(c) (catch-ups on top).
    iraCatch: IRA catch-up at 50+. iraDed: income range where a traditional IRA deduction phases out when covered
    by a workplace plan (S, MFJ), and for a spouse who isn't covered but whose spouse is (sp).
-   hsa: HSA limits for self-only and family coverage, and the 55+ catch-up (set in law, not indexed). */
+   hsa: HSA limits for self-only and family coverage, and the 55+ catch-up (set in law, not indexed).
+   rothIra: income range where a direct Roth IRA contribution phases out (S, MFJ). */
 const TAX={
- 2026:{source:'IRS Rev. Proc. 2025-32, Notice 2025-67 and Rev. Proc. 2025-19 (HSA); CMS 2026 Medicare premium fact sheet; senior deduction from P.L. 119-21; Illinois from 35 ILCS 405',lastVerified:'2026-12-13',
+ 2026:{source:'IRS Rev. Proc. 2025-32, Notice 2025-67 and Rev. Proc. 2025-19 (HSA); CMS 2026 Medicare premium fact sheet; senior deduction from P.L. 119-21; Illinois from 35 ILCS 405',lastVerified:'2026-12-14',
   MFJ:{br:[24800,100800,211400,403550,512450,768700],std:32200,add:1650,cg0:98900,cg15:613700},
   S:{br:[12400,50400,105700,201775,256225,640600],std:16100,add:2050,cg0:49450,cg15:545500},
   senior:{amt:6000,phase:.06,thr:{MFJ:150000,S:75000}},
   irmaa:{MFJ:218000,S:109000},irmaaBase:2024,
   k401:24500,catchup:8000,superCatch:11250,rothCatch:150000,ira:7500,qcd:111000,
-  dc:72000,iraCatch:1100,iraDed:{S:[81000,91000],MFJ:[129000,149000],sp:[242000,252000]},hsa:{self:4400,fam:8750,catch:1000},
+  dc:72000,iraCatch:1100,iraDed:{S:[81000,91000],MFJ:[129000,149000],sp:[242000,252000]},rothIra:{S:[153000,168000],MFJ:[242000,252000]},hsa:{self:4400,fam:8750,catch:1000},
   estate:{fed:15000000,IL:4000000}},
- 2027:{source:'IRS Rev. Proc. 2026-35, Notice 2026-66 and Rev. Proc. 2026-24 (HSA); CMS 2027 Medicare premium fact sheet; senior deduction from P.L. 119-21; Illinois from 35 ILCS 405',lastVerified:'2026-12-13',
+ 2027:{source:'IRS Rev. Proc. 2026-35, Notice 2026-66 and Rev. Proc. 2026-24 (HSA); CMS 2027 Medicare premium fact sheet; senior deduction from P.L. 119-21; Illinois from 35 ILCS 405',lastVerified:'2026-12-14',
   MFJ:{br:[25600,104050,218250,416650,529100,793650],std:33200,add:1700,cg0:102100,cg15:633600},
   S:{br:[12800,52025,109125,208325,264550,661375],std:16600,add:2100,cg0:51050,cg15:563200},
   senior:{amt:6000,phase:.06,thr:{MFJ:150000,S:75000}},
   irmaa:{MFJ:224000,S:112000},irmaaBase:2025,
   k401:25500,catchup:8500,superCatch:11750,rothCatch:155000,ira:7500,qcd:114000,
-  dc:75000,iraCatch:1100,iraDed:{S:[83000,93000],MFJ:[133000,153000],sp:[250000,260000]},hsa:{self:4500,fam:9000,catch:1000},
+  dc:75000,iraCatch:1100,iraDed:{S:[83000,93000],MFJ:[133000,153000],sp:[250000,260000]},rothIra:{S:[158000,173000],MFJ:[250000,260000]},hsa:{self:4500,fam:9000,catch:1000},
   estate:{fed:15480000,IL:4000000}}
 };
 /* Set in law and not indexed, so they shrink in today's dollars over time. */
@@ -176,6 +177,48 @@ function simulate(p,strat){
 }
 
 /* ---------- Door 2: the pre-tax sweet spot ---------- */
+/* ===== Saving room, year by year (today's dollars; limits are treated as rising with inflation) =====
+   q.wages is household pay; q.wages2 is the spouse's part of it. Anyone with pay has a workplace plan.
+   Catch-ups follow each person's age in each year; saving stops for both at q.retireAge (your age). */
+const phase=(m,r)=>m<=r[0]?1:m>=r[1]?0:(r[1]-m)/(r[1]-r[0]);
+function people(q){const m=q.filing==='MFJ',p2=m?Math.max(0,Math.min(q.wages,q.wages2||0)):0;
+ const ps=[{who:'you',age:q.age,pay:Math.max(0,q.wages-p2)}];if(m)ps.push({who:'spouse',age:q.age2!=null?q.age2:q.age,pay:p2});return ps;}
+function roomYear(q,t){
+ const Y=TAX[q.ty],fs=q.filing==='MFJ'?'MFJ':'S';
+ const ps=people(q).map(p=>{const age=p.age+t,plan=p.pay>0,cu=!plan?0:age>=60&&age<=63?Y.superCatch:age>=50?Y.catchup:0;
+  return {...p,age,plan,base:plan?Math.min(Y.k401,p.pay):0,cu:Math.max(0,Math.min(cu,p.pay-Y.k401)),cuRoth:plan&&cu>0&&p.pay>Y.rothCatch,ira:Y.ira+(age>=50?Y.iraCatch:0)};});
+ const payT=ps.reduce((s,p)=>s+(p.plan?p.pay:0),0);ps.forEach(p=>{p.emp=p.plan&&payT>0?q.employer*p.pay/payT:0;});
+ /* HSA: family or self-only limit, plus the 55+ catch-up for each person 55 to 64 with their own HSA; none from 65 (Medicare) */
+ let hsa=0;const fam=fs==='MFJ'&&q.hsaCov!=='self';
+ if(q.hsa&&ps[0].age<65){hsa=fam?Y.hsa.fam:Y.hsa.self;ps.forEach((p,i)=>{if((fam||i===0)&&p.age>=55&&p.age<65)hsa+=Y.hsa.catch;});}
+ return {ps,hsa,fam,fs};}
+/* One year of saving, t years from now.
+   mode 'today': deferrals split as entered (catch-ups Roth where pay requires it); other savings go to taxable.
+   mode 'sweet': pre-tax deferrals up to preWant, the rest Roth. Other savings then fill, in order: the HSA, IRAs
+   (deductible while pre-tax is still wanted, else Roth directly or through the backdoor), after-tax 401(k) money
+   headed to Roth (the mega backdoor), and taxable. q.keepTaxable leaves IRAs and the mega backdoor out. */
+function saveYear(q,t,mode,preWant){
+ const Y=TAX[q.ty],R=roomYear(q,t),fs=R.fs;let left=q.defMode==='max'?Infinity:Math.max(0,(q.defSet!=null?q.defSet:q.deferral)||0);
+ R.ps.forEach(p=>{p.dBase=Math.min(p.base,left);left-=p.dBase;p.dCu=Math.min(p.cu,left);left-=p.dCu;});
+ const D=R.ps.reduce((s,p)=>s+p.dBase+p.dCu,0),forced=R.ps.reduce((s,p)=>s+(p.cuRoth?p.dCu:0),0);
+ const o={t,R,D,em:q.employer,preCap:D-forced,forced,preRoom:R.ps.reduce((s,p)=>s+p.base+(p.cuRoth?0:p.cu),0),dMax:R.ps.reduce((s,p)=>s+p.base+p.cu,0),
+  pre:0,roth:0,hsa:0,iraPre:0,iraRoth:0,iraBack:0,mega:0,oth:0,magi:0};
+ if(mode==='today'){o.pre=Math.min(o.preCap,D*(1-q.rothShare));o.roth=D-o.pre;o.oth=Math.max(0,q.otherSave);o.magi=Math.max(0,q.wages-o.pre);return o;}
+ o.pre=Math.max(0,Math.min(o.preCap,preWant));o.roth=D-o.pre;
+ let S=Math.max(0,q.otherSave);
+ if(q.hsa&&R.hsa>0){o.hsa=Math.min(S,R.hsa);S-=o.hsa;}
+ const magi=Math.max(0,q.wages-o.pre-o.hsa);o.magi=magi;
+ if(!q.keepTaxable){
+  let preLeft=Math.max(0,preWant-o.pre);const rothF=phase(magi,Y.rothIra[fs]),anyPlan=R.ps.some(x=>x.plan);
+  R.ps.forEach(p=>{if(S<=0)return;let lim=Math.min(p.ira,S);
+   const dedF=p.plan?phase(magi,Y.iraDed[fs]):fs==='MFJ'&&anyPlan?phase(magi,Y.iraDed.sp):1;
+   const tr=Math.min(lim,preLeft,p.ira*dedF);if(tr>0){o.iraPre+=tr;S-=tr;lim-=tr;preLeft-=tr;}
+   const dir=Math.min(lim,p.ira*rothF);if(dir>0){o.iraRoth+=dir;S-=dir;lim-=dir;}
+   if(q.backdoor&&lim>0){o.iraBack+=lim;S-=lim;}});
+  if(q.mega&&S>0){const room=R.ps.reduce((s,p)=>s+(p.plan?Math.max(0,Y.dc-p.dBase-p.emp):0),0);o.mega=Math.min(S,room);S-=o.mega;}
+ }
+ o.oth=S;return o;}
+
 function sweetSpot(q){
  const st=q.st,ty=q.ty,filing=q.filing;
  const r=(1+q.growth)/(1+q.infl)-1, rT=(1+q.growth-.006)/(1+q.infl)-1;
@@ -183,9 +226,10 @@ function sweetSpot(q){
  const g=x=>Math.pow(1+r,x),AF=n>0?(g(n)-1)/r:0;
  const gT=Math.pow(1+rT,n),AFT=n>0?(gT-1)/rT:0;
  const T=TAX[ty][filing];
- const preDef=q.deferral*(1-q.rothShare),rothDef=q.deferral*q.rothShare;
- const pre=q.preBal*g(n)+(preDef+q.employer)*AF;
- const roth=q.rothBal*g(n)+rothDef*AF;
+ /* where today's saving leads: deferrals follow each year's limits by age (or the set amount), split as entered */
+ const y0=saveYear(q,0,'today'),preDef=y0.pre,rothDef=y0.roth;
+ let pre=q.preBal*g(n),roth=q.rothBal*g(n);
+ for(let t=0;t<n;t++){const y=t?saveYear(q,t,'today'):y0,f=g(n-1-t);pre+=(y.pre+q.employer)*f;roth+=y.roth*f;}
  const taxable=q.taxBal*gT+q.otherSave*AFT;
  /* rate in */
  const wageTI=Math.max(0,q.wages-preDef-T.std);
@@ -245,4 +289,4 @@ function sweetSpot(q){
    det:{preDef,rothDef,wageTI,r,rT,gn:g(n),gT,AF,AFT,levelTax,qcdLate,rmdTax,side,sideGain,N}};
 }
 
-if(typeof module!=='undefined')module.exports={TAX,LAW,STATES,RATES,calcTax,simulate,sweetSpot,bracketTax,STRATS,ssTaxable};
+if(typeof module!=='undefined')module.exports={TAX,LAW,STATES,RATES,calcTax,simulate,sweetSpot,bracketTax,STRATS,ssTaxable,saveYear,roomYear,people,phase};
