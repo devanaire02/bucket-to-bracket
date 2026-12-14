@@ -256,15 +256,16 @@ function setKpis(k,pending){
  const r=S1.res[k],y=r.year0,f=y.flows,tx=y.tax,p=S1.p;
  const gross=f.ss+f.pension+f.ira+f.sale+f.annGain+f.annBasis+f.roth;
  if(pending){['kTax','kEff','kRoth','kCost'].forEach(i=>$('#'+i).textContent='–');['kTaxS','kEffS','kRothS','kCostS'].forEach(i=>$('#'+i).innerHTML='&nbsp;');return;}
- countUp($('#kTax'),tx.total,fmtK);$('#kTaxS').textContent=`Federal ${fmtK(tx.fed+tx.niit)}${tx.state>0?`, ${p.st.name} ${fmtK(tx.state)}`:''}`;
+ showNum($('#kTax'),tx.total,fmtK);$('#kTaxS').textContent=`Federal ${fmtK(tx.fed+tx.niit)}${tx.state>0?`, ${p.st.name} ${fmtK(tx.state)}`:''}`;
  $('#kEff').textContent=pctS(gross>0?tx.total/gross:0);$('#kEffS').textContent=`Top bracket reached: ${pct(tx.marginal)}`;
- countUp($('#kRoth'),f.conv,fmtK);$('#kRothS').textContent=f.conv>0?'Never taxed again':'Nothing converted this year';
+ showNum($('#kRoth'),f.conv,fmtK);$('#kRothS').textContent=f.conv>0?'Never taxed again':'Nothing converted this year';
  const base=k==='bc'?S1.res.bl:(k==='fc'?S1.res.tf:null);
  if(base&&f.conv>1){const extra=tx.total-base.year0.tax.total;const c=extra/f.conv;$('#kCost').textContent=Math.round(c*100)+'¢';
   $('#kCostS').textContent=`vs ${Math.round(p.heirRate*100)}¢ if heirs inherit it`;}
  else{$('#kCost').textContent='–';$('#kCostS').textContent='Applies when you convert';}
 }
-function countUp(node,to,f){if(RM){node.textContent=f(to);return;}const t0=performance.now(),ms=700;const step=now=>{const t=Math.max(0,Math.min(1,(now-t0)/ms));node.textContent=f(to*ease(t));if(t<1)requestAnimationFrame(step);};requestAnimationFrame(step);}
+/* Numbers never count or tick while on screen: the final value is set at once, and a changed value fades in. */
+function showNum(node,to,f){const t=f(to);if(node.textContent===t)return;node.textContent=t;if(!RM)node.animate([{opacity:0},{opacity:1}],{duration:380,easing:'ease-out'});}
 function tween(fn,ms,ez=ease){return new Promise(res=>{if(RM||ms<=0){fn(1);res();return;}const t0=performance.now();const step=now=>{const t=Math.max(0,Math.min(1,(now-t0)/ms));fn(ez(t));if(t<1)requestAnimationFrame(step);else res();};requestAnimationFrame(step);});}
 
 /* ---------- river chart ---------- */
@@ -441,12 +442,12 @@ function render2(animate){
  const ret=q.retireAge;
  $('#verdict').innerHTML=z.rateIn>z.outNext?`Each pre-tax dollar skips ${pctS(z.rateIn)} today and would come out at about ${pctS(z.outNext)}. Per dollar of take-home pay, the pre-tax route ends with roughly ${Math.round((ratio-1)*100)}% more to spend.`:`Each pre-tax dollar skips ${pctS(z.rateIn)} today but would come out at about ${pctS(z.outNext)}. At these rates, Roth dollars come out ahead.`;
  /* kpis */
- countUp($('#k2Sweet'),z.sweet,fmtK);$('#k2SweetS').textContent=`All drawn at ${pct(q.target)} or less, ages ${ret} to ${q.planAge}`;
- countUp($('#k2Pre'),z.pre,fmtK);$('#k2PreS').textContent=`${Math.round(z.pre/z.sweet*100)}% of the sweet spot, at age ${ret}`;
+ showNum($('#k2Sweet'),z.sweet,fmtK);$('#k2SweetS').textContent=`All drawn at ${pct(q.target)} or less, ages ${ret} to ${q.planAge}`;
+ showNum($('#k2Pre'),z.pre,fmtK);$('#k2PreS').textContent=`${Math.round(z.pre/z.sweet*100)}% of the sweet spot, at age ${ret}`;
  const lim=TAX[q.ty].k401;
  if(z.pacePerYear<=0){$('#k2Pace').textContent='Already there';$('#k2PaceS').textContent='Extra pre-tax would land above your line';}
- else{countUp($('#k2Pace'),z.pacePerYear,fmtK);$('#k2PaceS').textContent=z.pacePerYear>lim?`A year, more than the ${fmtK(lim)} deferral limit`:`A year, within the ${fmtK(lim)} deferral limit`;}
- countUp($('#k2Rmd'),z.rmd,fmtK);$('#k2RmdS').textContent=`At ${z.rmdAge} if untouched, lands in the ${pct(z.rmdBr)} bracket`;
+ else{showNum($('#k2Pace'),z.pacePerYear,fmtK);$('#k2PaceS').textContent=z.pacePerYear>lim?`A year, more than the ${fmtK(lim)} deferral limit`:`A year, within the ${fmtK(lim)} deferral limit`;}
+ showNum($('#k2Rmd'),z.rmd,fmtK);$('#k2RmdS').textContent=`At ${z.rmdAge} if untouched, lands in the ${pct(z.rmdBr)} bracket`;
  $('#q_defHint').textContent=`${q.ty} limit ${fmt$(lim)}, plus ${fmt$(TAX[q.ty].catchup)} at 50+`;
  /* rate in / out */
  const pre1=z.pre1k,roth1=z.roth1k,mx1=Math.max(pre1,roth1);
@@ -626,7 +627,7 @@ function fillSave(door){const box=pvEl.querySelector('.pv-slide.on #pvSave')||pv
   const d=(x,y,lowGood)=>{const v=x-y;if(Math.abs(v)<1000)return 'Same as taxable first';return (lowGood?v<0:v>0)?`${fmtK(Math.abs(v))} better than taxable first`:`${fmtK(Math.abs(v))} worse than taxable first`;};
   box.innerHTML=`<p>Today’s numbers: ${nm.toLowerCase()}</p><div class="pv-tiles">${tile('Tax this year','Federal and state',r.year0.tax.total,'',S1.strat==='tf'?'':d(r.year0.tax.total,b.year0.tax.total,true))}${tile('Moved to Roth','This year',r.year0.flows.conv,C.roth,'')}${tile('Lifetime tax','Today’s dollars',r.lifeTax,'',S1.strat==='tf'?'':d(r.lifeTax,b.lifeTax,true))}${tile('To heirs, after their tax','Today’s dollars',r.legacy.total,'',S1.strat==='tf'?'':d(r.legacy.total,b.legacy.total,false))}</div>`;}
  else{const z=S2.z;box.innerHTML=`<p>Today’s numbers</p><div class="pv-tiles">${tile('Sweet spot',`Drawn at ${pct(S2.q.target)} or less`,z.sweet,C.gold,'')}${tile('Projected pre-tax',`At ${S2.q.retireAge}`,z.pre,C.ira,`${Math.round(z.pre/z.sweet*100)}% of the sweet spot`)}<div class="pv-tile"><div class="k">Rate in</div><div class="s">Skipped today</div><div class="v">${pctS(z.rateIn)}</div></div><div class="pv-tile"><div class="k">Rate out</div><div class="s">Next dollar, later</div><div class="v">${pctS(z.outNext)}</div></div></div>`;}
- if(!RM)box.querySelectorAll('.v[data-v]').forEach((v,i)=>{const to=+v.dataset.v,t0=performance.now()+500+i*120;const st=now=>{const t=Math.max(0,Math.min(1,(now-t0)/1300));v.textContent=fmtK(to*ease(t));if(t<1)requestAnimationFrame(st);};requestAnimationFrame(st);});
+
 }
 function slidesFor(door){
  if(door==='d1')return [
