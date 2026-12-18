@@ -104,7 +104,7 @@ const D2S = screen('d2', {
     const z = Z, q = Q;
     $('#d2sTitle').innerHTML = q.retireAge <= q.age ? 'Already at retirement age: <em>nothing left to save toward.</em>' : z.pre > z.sweet ? `More pre-tax than you can draw <em>at ${pct(q.target)} or less.</em>` : `Room for more pre-tax <em>at ${pct(q.target)} or less.</em>`;
     $('#d2sLead').textContent = `${q.retireAge <= q.age ? 'Each bucket as it stands today.' : `Each bucket grows from today to ${q.retireAge}.`} The dark line is the sweet spot: the most pre-tax money you could take out or convert at ${pct(q.target)} or less, from ${q.retireAge} to ${q.planAge}.`;
-    $('#d2sLegend').innerHTML = `<span>${patSw('g')}Pre-tax</span><span>${patSw('gd')}Roth and HSA</span><span>${patSw('gl')}Taxable</span>${z.pre > z.sweet ? `<span>${patSw('o')}Past the sweet spot</span>` : ''}<span>${lineSw(pageVar('--ink'))}Sweet spot</span><span class="hint">Hover or click any part to see what it means</span>`;
+    $('#d2sLegend').innerHTML = `<span>${patSw('g')}Pre-tax</span><span>${patSw('gd')}Roth and HSA</span><span>${patSw('gl')}Taxable</span>${z.pre > z.sweet ? `<span>${patSw('o')}Past the sweet spot</span>` : ''}<span>${lineSw(pageVar('--ink'))}Sweet spot</span><span class="hint">Click any part to see what it means</span>`;
     $('#d2sFoot').innerHTML = `${figLine()} Limits and catch-ups follow each person's age, year by year. · ${LEGAL}`;
     panelStand();
     requestAnimationFrame(() => drawStand($('#d2sSvg'), 4, animate ? 1 : replay ? 3 : 4));
@@ -189,7 +189,7 @@ const D2R = screen('d2', {
     const z = Z, q = Q, st = q.st;
     $('#d2rTitle').innerHTML = z.rateIn > z.outNext + .005 ? `Skip ${pct(z.rateIn)} today, <em>pay about ${pct(z.outNext)} later.</em>` : z.rateIn < z.outNext - .005 ? `Skip ${pct(z.rateIn)} today, <em>but pay about ${pct(z.outNext)} later.</em>` : `Skip ${pct(z.rateIn)} today, <em>pay about the same later.</em>`;
     $('#d2rLead').textContent = `A pre-tax dollar skips tax at your top rate while you work and pays tax at your rate in retirement.${z.stIn > 0 && st.retireExempt ? ` In ${st.name} the gap is wider: the state taxes your pay but not what you draw.` : st.ord > 0 && !z.stIn ? ` ${st.name} taxes pay that goes into a 401(k), so only federal tax is skipped going in.` : ''}`;
-    $('#d2rLegend').innerHTML = `<span>${patSw('g')}Yours</span><span>${patSw('f')}Federal tax</span>${st.ord > 0 ? `<span>${patSw('s')}${st.name} tax</span>` : ''}<span>${patSw('x')}Room not used</span>${z.pre > z.sweet ? `<span>${patSw('o')}Past the sweet spot</span>` : ''}<span class="hint">Hover or click any part to see what it means</span>`;
+    $('#d2rLegend').innerHTML = `<span>${patSw('g')}Yours</span><span>${patSw('f')}Federal tax</span>${st.ord > 0 ? `<span>${patSw('s')}${st.name} tax</span>` : ''}<span>${patSw('x')}Room not used</span>${z.pre > z.sweet ? `<span>${patSw('o')}Past the sweet spot</span>` : ''}<span class="hint">Click any part to see what it means</span>`;
     $('#d2rFoot').innerHTML = `${figLine()} Today's dollars. · ${LEGAL}`;
     panelRate();
     requestAnimationFrame(() => drawRate($('#d2rSvg'), 3, animate ? 0 : replay ? 2 : 3));
@@ -238,7 +238,7 @@ function drawPath(svg, lev = 2, prev = 2) {
     ev.forEach(e => { const x = XL(e.i); L(marks, x, b2 - r * .2, x, bot, { stroke: S.c('--ghost'), 'stroke-width': k, 'stroke-dasharray': `${2 * k} ${3 * k}` });
       const w = tw(e.txt, r * .74); let tx = x + r * .3, an = 'start'; if (tx + w > W - mR) { tx = x - r * .3; an = 'end'; } const lo = an === 'start' ? tx : tx - w;
       if (lo > end + r * .6) { T(marks, tx, b2 + r * .5, e.txt, r * .74, { a: an, cls: 't-mute' }); end = lo + w; } }); }
-  svg._tip = key => tipPath(+key.slice(1)); const hits = G(g0); p.yrs.forEach((y, i) => hit(hits, XL(i), t, bw, bot - t, 'y' + i)); bindTips(svg);
+  svg._tip = key => tipPath(+key.slice(1)); const hits = G(g0); p.yrs.forEach((y, i) => hit(hits, XL(i), t, bw, bot - t, 'y' + i)); svg._hover = true; bindTips(svg);
   // steps: 1 what goes in, 2 what it grows to
   const cb = S.clip('b', 0, 0, prev >= 1 ? W : mL, H), ct = S.clip('t', 0, 0, prev >= 2 ? W : mL, H); bars.setAttribute('clip-path', cb); top.setAttribute('clip-path', ct);
   fade(marks, prev >= 2, 0); requestAnimationFrame(() => fade(marks, lev >= 2, 700));
@@ -350,7 +350,7 @@ const D2W = screen('d2', {
   render(animate, replay) {
     $('#prios').innerHTML = PRIOS.map(([kk, n]) => { const r2 = rankOf(kk); return `<button class="prio${r2 ? ' on' : ''}" data-k="${kk}" aria-pressed="${!!r2}"><span class="rk">${r2 || ''}</span>${n}</button>`; }).join('');
     $$('#prios .prio').forEach(b => b.onclick = () => { const kk = b.dataset.k, i = H2.rank.indexOf(kk); if (i >= 0) H2.rank.splice(i, 1); else { if (H2.rank.length >= 3) H2.rank.pop(); H2.rank.push(kk); } compute(); D2W.render(false, true); });
-    $('#d2wLegend').innerHTML = `<span>${patSw('g')}Pre-tax</span><span>${patSw('gd')}Roth</span>${route(Z, Q).hsa > 1 ? `<span>${patSw('gh')}HSA</span>` : ''}<span>${patSw('gl')}Taxable</span><span class="hint">Hover or click a row</span>`;
+    $('#d2wLegend').innerHTML = `<span>${patSw('g')}Pre-tax</span><span>${patSw('gd')}Roth</span>${route(Z, Q).hsa > 1 ? `<span>${patSw('gh')}HSA</span>` : ''}<span>${patSw('gl')}Taxable</span><span class="hint">Click a row to see what it means</span>`;
     $('#d2wWhy').innerHTML = reasons().map(x => `<li>${x}</li>`).join('');
     $('#d2wFoot').innerHTML = `${figLine()} Accounts allowed by income and by plan follow the ${ST.ty} limits. · ${LEGAL}`;
     panelWays();

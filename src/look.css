@@ -278,8 +278,12 @@ svg text{font-family:var(--sans);fill:var(--ink)}
 
 /* what a part means: hover to read, click to keep */
 .hit{fill:transparent;pointer-events:all;cursor:pointer;outline:none;transition:fill .2s}
-.hit:hover,.hit:focus-visible,.hit.on{fill:rgba(185,143,66,.07);stroke:var(--mi);stroke-width:1;vector-effect:non-scaling-stroke}
-.tip{position:fixed;z-index:30;left:0;top:0;width:min(25rem,calc(100vw - 2rem));padding:1.05rem 1.25rem .95rem;background:#171717;color:#ece7dc;border-top:2px solid #dcbc7c;box-shadow:0 1rem 2.8rem rgba(0,0,0,.34);pointer-events:none;opacity:0;transform:translateY(5px);transition:opacity .24s cubic-bezier(.4,0,.2,1),transform .24s cubic-bezier(.4,0,.2,1)}
+.hit:hover{stroke:rgba(185,143,66,.45);stroke-width:1;vector-effect:non-scaling-stroke}
+.hit:focus-visible{stroke:var(--mi);stroke-width:1;vector-effect:non-scaling-stroke}
+.hit.on{fill:rgba(185,143,66,.08);stroke:var(--ink);stroke-width:1.4;vector-effect:non-scaling-stroke}
+.veil{position:absolute;inset:-20px;pointer-events:none;z-index:2;background:rgba(250,247,240,.46);-webkit-backdrop-filter:grayscale(1);backdrop-filter:grayscale(1);opacity:0;transition:opacity .4s cubic-bezier(.4,0,.2,1)}
+.veil.on{opacity:1}
+.tip{position:fixed;z-index:40;left:0;top:0;width:min(25rem,calc(100vw - 2rem));padding:1.05rem 1.25rem .95rem;background:#171717;color:#ece7dc;border-top:2px solid #dcbc7c;box-shadow:0 1rem 2.8rem rgba(0,0,0,.34);pointer-events:none;opacity:0;transform:translateY(5px);transition:opacity .24s cubic-bezier(.4,0,.2,1),transform .24s cubic-bezier(.4,0,.2,1)}
 .tip.show{opacity:1;transform:none}
 .tip.pin{pointer-events:auto}
 .tip-k{font-size:.72rem;font-stretch:118%;letter-spacing:.14em;text-transform:uppercase;color:#dcbc7c}
@@ -287,6 +291,19 @@ svg text{font-family:var(--sans);fill:var(--ink)}
 .tip-b p{font-size:.93rem;line-height:1.5;margin-top:.5rem}
 .tip-b b{color:#fffdf8;font-weight:600}
 .tip-x{margin-top:.75rem;font-size:.75rem;color:#a39d91}
+.tip-head{display:flex;align-items:flex-start;justify-content:space-between;gap:1rem}
+.tip-close{display:none;flex:none;font:500 .82rem/1 var(--sans);color:#ece7dc;background:none;border:1px solid rgba(255,253,248,.22);padding:.5rem .8rem;cursor:pointer}
+.tip-close:hover{border-color:#dcbc7c;color:#fffdf8}
+.tip.dock{display:flex;flex-direction:column;overflow:auto;padding:clamp(1.6rem,3vh,2.6rem) clamp(1.5rem,2.3vw,2.6rem);background:#1e1d1b;border-top:none;border-left:1px solid rgba(220,188,124,.4);box-shadow:-1.4rem 0 2.6rem rgba(0,0,0,.26);transform:translateX(2.2rem);transition:opacity .38s cubic-bezier(.4,0,.2,1),transform .48s cubic-bezier(.22,.61,.36,1)}
+.tip.dock[data-side=l]{border-left:none;border-right:1px solid rgba(220,188,124,.4);box-shadow:1.4rem 0 2.6rem rgba(0,0,0,.26);transform:translateX(-2.2rem)}
+.tip.dock.show{opacity:1;transform:none}
+.tip.dock .tip-close{display:block}
+.tip.dock .tip-k{font-size:.8rem;padding-top:.45rem}
+.tip.dock .tip-t{font-size:clamp(2.6rem,1.7rem + 2.2vw,4.3rem);line-height:1.02;margin:.9rem 0 .6rem}
+.tip.dock .tip-b p{font-size:clamp(.98rem,.9rem + .22vw,1.1rem);line-height:1.62;margin-top:.85rem;color:#e6e0d4}
+.tip.dock .tip-x{margin-top:auto;padding-top:1.6rem;font-size:.8rem}
+.tip.dock.swap .tip-t,.tip.dock.swap .tip-b{animation:tipSwap .42s cubic-bezier(.4,0,.2,1)}
+@keyframes tipSwap{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .legend .hint{margin-left:auto;font-size:.85rem;color:var(--idle)}
-@media (prefers-reduced-motion:reduce){.tip,.hit,.drawer{transition:none}}
-@media print{.tip,.drawer,.pv,.top,.tabs{display:none!important}body{height:auto;overflow:visible;display:block}main,.screen{position:static}.screen:not(.on){display:none}.panel{background:#171717;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+@media (prefers-reduced-motion:reduce){.tip,.hit,.drawer,.veil{transition:none}.tip.dock.swap .tip-t,.tip.dock.swap .tip-b{animation:none}}
+@media print{.tip,.veil,.drawer,.pv,.top,.tabs{display:none!important}body{height:auto;overflow:visible;display:block}main,.screen{position:static}.screen:not(.on){display:none}.panel{background:#171717;-webkit-print-color-adjust:exact;print-color-adjust:exact}}

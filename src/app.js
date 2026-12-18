@@ -100,7 +100,7 @@ function who2() { const h = H2; return `${h.married ? `Married, ages ${h.age} an
 /* ---------- svg scaffolding ---------- */
 function stage(svg) {
   const box = svg.parentNode.getBoundingClientRect(); const W = 1000, H = Math.max(300, Math.round(W * box.height / Math.max(1, box.width))), k = W / Math.max(1, box.width);
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = ''; tipHide(true);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.innerHTML = ''; svg._hover = false; tipHide(true);
   const c = n => css(svg, n), d = el('defs', {}, svg), id = svg.id;
   const pat = (n, col, gap, w, rot, op = 1) => { const g = gap * k, p = el('pattern', { id: id + n, patternUnits: 'userSpaceOnUse', width: rot ? g : 40, height: g, patternTransform: rot ? `rotate(${rot})` : null }, d); el('line', { x1: 0, y1: g / 2, x2: rot ? g : 40, y2: g / 2, stroke: col, 'stroke-width': w * k, 'stroke-opacity': op }, p); };
   pat('g', c('--mi'), 3.6, .8, 0, .55); pat('f', c('--fe'), 3.4, 1); pat('s', c('--st'), 3.4, 1); pat('x', c('--ghost') || '#bdb7ab', 3.4, .7); pat('o', c('--fe'), 5, 1.1, 45);
@@ -138,28 +138,67 @@ function patSw(k) {
 }
 const lineSw = (c, w = 2, dash) => `<svg viewBox="0 0 30 14" aria-hidden="true"><line x1="1" y1="7" x2="29" y2="7" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ''}/></svg>`;
 
-/* ---------- what a part means: hover to read, click to keep it open ----------
-   A drawing sets svg._tip = key => ({ k, t, b: [paragraphs] }) and marks its parts with hit(). */
-const TIP = { el: null, pin: false };
+/* ---------- what a part means ----------
+   A drawing sets svg._tip = key => ({ k, t, b: [paragraphs] }) and marks its parts with hit().
+   Click a part: the rest of the picture turns grey, and its note opens as a drawer over the figures on the right.
+   Click it again, anywhere else, Close or Esc to put it away. Nothing opens on hover, except on a drawing that
+   sets svg._hover (the saving path), where each year's numbers follow the pointer and a click keeps them open. */
+const TIP = { el: null, pin: false, dock: false };
+function tipFill(c) { $('#tipK').textContent = c.k; $('#tipT').textContent = c.t; $('#tipB').innerHTML = c.b.filter(Boolean).map(p => `<p>${p}</p>`).join(''); }
+function tipMark(h) { if (TIP.el && TIP.el !== h) TIP.el.classList.remove('on'); TIP.el = h; h.classList.add('on'); }
+/* the floating card, for hover drawings */
 function tipShow(svg, h, x, y) {
   const c = svg._tip && svg._tip(h.dataset.tip); if (!c) return;
-  const t = $('#tip'); $('#tipK').textContent = c.k; $('#tipT').textContent = c.t; $('#tipB').innerHTML = c.b.filter(Boolean).map(p => `<p>${p}</p>`).join('');
-  if (TIP.el && TIP.el !== h) TIP.el.classList.remove('on'); TIP.el = h; h.classList.add('on');
+  const t = $('#tip'); t.classList.remove('dock'); t.removeAttribute('style'); tipFill(c); tipMark(h);
   $('#tipX').textContent = TIP.pin ? 'Click anywhere to close' : 'Click to keep this open';
   t.hidden = false; tipPlace(x, y); requestAnimationFrame(() => t.classList.add('show'));
 }
-function tipPlace(x, y) { const t = $('#tip'), w = t.offsetWidth, h = t.offsetHeight, g = 22, b = TIP.el && TIP.el.getBoundingClientRect(), nar = b && b.width < 240; let l = (nar ? b.right : x) + g; if (l + w > innerWidth - 12) l = (nar ? b.left : x) - g - w; t.style.left = Math.max(12, l) + 'px'; t.style.top = clamp(y - h * .3, 12, innerHeight - h - 12) + 'px'; }
-function tipHide(all) { if (TIP.pin && !all) return; const t = $('#tip'); if (!t) return; TIP.pin = false; t.classList.remove('show', 'pin'); t.hidden = true; if (TIP.el) TIP.el.classList.remove('on'); TIP.el = null; }
-function tipPin(svg, h, x, y) { if (TIP.pin && TIP.el === h) return tipHide(true); TIP.pin = true; tipShow(svg, h, x, y); $('#tip').classList.add('pin'); }
+function tipPlace(x, y) { const t = $('#tip'); if (TIP.dock) return; const w = t.offsetWidth, h = t.offsetHeight, g = 22, b = TIP.el && TIP.el.getBoundingClientRect(), nar = b && b.width < 240; let l = (nar ? b.right : x) + g; if (l + w > innerWidth - 12) l = (nar ? b.left : x) - g - w; t.style.left = Math.max(12, l) + 'px'; t.style.top = clamp(y - h * .3, 12, innerHeight - h - 12) + 'px'; }
+/* the drawer: over the screen's figures panel, or in Present on the side away from the part */
+function tipDockAt(h) {
+  const t = $('#tip'), pv = !$('#pv').hidden, pan = !pv && $('.screen.on .panel'); let r;
+  if (pan && pan.offsetWidth) { const b = pan.getBoundingClientRect(); r = [b.left, b.top, b.width, b.height, 'r']; }
+  else { const top = pv ? $('.pv-top').getBoundingClientRect().bottom : 0, bot = pv ? $('.pv-bar').getBoundingClientRect().top : innerHeight, w = clamp(innerWidth * .27, 320, 470), hb = h.getBoundingClientRect(), left = hb.left + hb.width / 2 > innerWidth - w - 24; r = [left ? 0 : innerWidth - w, top, w, bot - top, left ? 'l' : 'r']; }
+  Object.assign(t.style, { left: r[0] + 'px', top: r[1] + 'px', width: r[2] + 'px', height: r[3] + 'px' }); t.dataset.side = r[4];
+}
+function tipDock(svg, h) {
+  const c = svg._tip && svg._tip(h.dataset.tip); if (!c) return;
+  const t = $('#tip'), was = TIP.dock && !t.hidden; tipFill(c); tipMark(h); TIP.pin = TIP.dock = true;
+  $('#tipX').textContent = 'Click anywhere else on the page to close';
+  t.classList.add('dock', 'pin'); t.hidden = false; tipDockAt(h); t.scrollTop = 0; veilOn(h);
+  if (was) { t.classList.remove('swap'); void t.offsetWidth; t.classList.add('swap'); } else requestAnimationFrame(() => t.classList.add('show'));
+}
+/* grey out the rest of the picture so the part the note is about stands alone */
+function veilOn(h) {
+  const box = h.ownerSVGElement.parentNode; $$('.veil').forEach(v => v.parentNode !== box && v.remove());
+  let v = box.querySelector(':scope > .veil'); if (!v) { v = document.createElement('div'); v.className = 'veil'; box.appendChild(v); }
+  const bb = box.getBoundingClientRect(), hb = h.getBoundingClientRect(), p = 4, x = hb.left - bb.left - p, y = hb.top - bb.top - p, w = hb.width + p * 2, hh = hb.height + p * 2;
+  const W = bb.width + 40, H = bb.height + 40;
+  v.style.clipPath = `path(evenodd, "M-20 -20H${W}V${H}H-20Z M${x} ${y}h${w}v${hh}h${-w}Z")`;
+  requestAnimationFrame(() => v.classList.add('on'));
+}
+function veilOff() { $$('.veil').forEach(v => { v.classList.remove('on'); setTimeout(() => !v.classList.contains('on') && v.remove(), 400); }); }
+function tipHide(all) {
+  if (TIP.pin && !all) return; const t = $('#tip'); if (!t) return;
+  TIP.pin = TIP.dock = false; t.classList.remove('show', 'pin', 'swap'); veilOff();
+  if (t.classList.contains('dock') && !RM) setTimeout(() => { if (!TIP.dock) { t.hidden = true; t.classList.remove('dock'); } }, 380); else { t.hidden = true; t.classList.remove('dock'); }
+  if (TIP.el) TIP.el.classList.remove('on'); TIP.el = null;
+}
+function tipPin(svg, h, x, y) {
+  if (TIP.pin && TIP.el === h) return tipHide(true);
+  if (!svg._hover) return tipDock(svg, h);
+  TIP.pin = true; tipShow(svg, h, x, y); $('#tip').classList.add('pin');
+}
 function bindTips(svg) {
   if (svg._tips) return; svg._tips = 1;
-  svg.addEventListener('pointerover', e => { const h = e.target.closest('.hit'); if (h && !TIP.pin) tipShow(svg, h, e.clientX, e.clientY); });
-  svg.addEventListener('pointermove', e => { if (!TIP.pin && TIP.el && e.target.closest('.hit')) tipPlace(e.clientX, e.clientY); });
-  svg.addEventListener('pointerout', e => { const h = e.target.closest('.hit'), to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.hit') : null; if (h && !TIP.pin && !to) tipHide(); });
+  svg.addEventListener('pointerover', e => { if (!svg._hover) return; const h = e.target.closest('.hit'); if (h && !TIP.pin) tipShow(svg, h, e.clientX, e.clientY); });
+  svg.addEventListener('pointermove', e => { if (svg._hover && !TIP.pin && TIP.el && e.target.closest('.hit')) tipPlace(e.clientX, e.clientY); });
+  svg.addEventListener('pointerout', e => { if (!svg._hover) return; const h = e.target.closest('.hit'), to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('.hit') : null; if (h && !TIP.pin && !to) tipHide(); });
   svg.addEventListener('click', e => { const h = e.target.closest('.hit'); if (!h) return; e.stopPropagation(); tipPin(svg, h, e.clientX, e.clientY); });
   svg.addEventListener('keydown', e => { const h = e.target.closest('.hit'); if (h && e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); const b = h.getBoundingClientRect(); tipPin(svg, h, b.left + b.width / 2, b.top + Math.min(b.height / 2, 90)); } });
 }
 document.addEventListener('click', e => { if (TIP.pin && !e.target.closest('#tip')) tipHide(true); });
+$('#tipClose').addEventListener('click', e => { e.stopPropagation(); tipHide(true); });
 
 /* ---------- screens ----------
    screen(door, { name, id, page, panel, render(animate), pic(svg, lev, prev), steps: [...] })
@@ -270,7 +309,7 @@ function drawerBuild() {
 }
 /* rebuild the drawer's fields after a sample household is picked */
 function drawerRefresh() { if (!$('#drawer').hidden) { const sc = $('#drBody').scrollTop; drawerBuild(); $('#drBody').scrollTop = sc; } }
-function drawerOpen() { drawerBuild(); $('#drawer').hidden = false; requestAnimationFrame(() => $('#drawer').classList.add('open')); const f = $('#drBody input,#drBody button'); if (f) f.focus({ preventScroll: true }); }
+function drawerOpen() { tipHide(true); drawerBuild(); $('#drawer').hidden = false; requestAnimationFrame(() => $('#drawer').classList.add('open')); const f = $('#drBody input,#drBody button'); if (f) f.focus({ preventScroll: true }); }
 function drawerClose() { const d = $('#drawer'); if (!d || d.hidden) return; d.classList.remove('open'); setTimeout(() => { if (!d.classList.contains('open')) d.hidden = true; }, RM ? 0 : 420); }
 $('#hhBtn').onclick = () => $('#drawer').hidden ? drawerOpen() : drawerClose();
 $('#drClose').onclick = drawerClose;

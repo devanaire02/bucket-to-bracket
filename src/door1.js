@@ -204,7 +204,7 @@ function panelYear(m) {
 }
 function legendYear(m) {
   const pg = $('#d1y .page');
-  $('#d1Legend').innerHTML = `<span>${swatch(css(pg, '--mi'))}Yours</span><span>${swatch(css(pg, '--fe'))}Federal tax</span>${P.st.ord > 0 || P.st.cg > 0 ? `<span>${swatch(css(pg, '--st'))}${stName()} tax</span>` : ''}<span>${swatch(css(pg, '--ghost'))}Room not used</span>${m.niit.tax > 1 ? `<span>${hatchSw(css(pg, '--fe'))}3.8% investment income tax</span>` : ''}<span>${swatch(0, css(pg, '--ink'))}Your line</span><span class="hint">Hover or click any part to see what it means</span>`;
+  $('#d1Legend').innerHTML = `<span>${swatch(css(pg, '--mi'))}Yours</span><span>${swatch(css(pg, '--fe'))}Federal tax</span>${P.st.ord > 0 || P.st.cg > 0 ? `<span>${swatch(css(pg, '--st'))}${stName()} tax</span>` : ''}<span>${swatch(css(pg, '--ghost'))}Room not used</span>${m.niit.tax > 1 ? `<span>${hatchSw(css(pg, '--fe'))}3.8% investment income tax</span>` : ''}<span>${swatch(0, css(pg, '--ink'))}Your line</span><span class="hint">Click any part to see what it means</span>`;
 }
 const DY = screen('d1', {
   name: 'This year', id: 'd1y',
@@ -322,7 +322,7 @@ function panelYears() {
 }
 function legendYears() {
   const pg = $('#d1a .page'), parts = YA.view === 'inc' ? INC_PARTS : BAL_PARTS.slice().reverse();
-  $('#d1aLegend').innerHTML = parts.filter(([key]) => YA.view === 'inc' || plan().years.some(y => y.startBal[key] > 1)).map(([, name, p]) => `<span>${patSw(p)}${name}</span>`).join('') + (YA.view === 'inc' ? `<span>${patSw('f')}Federal tax</span>${P.st.ord > 0 || P.st.cg > 0 ? `<span>${patSw('s')}${stName()} tax</span>` : ''}<span>${lineSw(css(pg, '--ink'))}Your line</span><span>${lineSw(css(pg, '--ghost'), 1.2, '3 3')}Top of each bracket</span>` : '') + '<span class="hint">Hover or click a year for its numbers</span>';
+  $('#d1aLegend').innerHTML = parts.filter(([key]) => YA.view === 'inc' || plan().years.some(y => y.startBal[key] > 1)).map(([, name, p]) => `<span>${patSw(p)}${name}</span>`).join('') + (YA.view === 'inc' ? `<span>${patSw('f')}Federal tax</span>${P.st.ord > 0 || P.st.cg > 0 ? `<span>${patSw('s')}${stName()} tax</span>` : ''}<span>${lineSw(css(pg, '--ink'))}Your line</span><span>${lineSw(css(pg, '--ghost'), 1.2, '3 3')}Top of each bracket</span>` : '') + '<span class="hint">Click a year for its numbers</span>';
 }
 const DA = screen('d1', {
   name: 'Years ahead', id: 'd1a',
@@ -432,7 +432,7 @@ const DH = screen('d1', {
     const h = P.heirRate;
     $('#d1hLead').textContent = HK.to === 'kids' ? `Taxable and Roth dollars arrive whole. An inherited IRA is taxed at your heirs' rate, set here at ${pct(h)}. So a dollar left in the IRA is worth less to them than a dollar converted or spent.` : 'A charity pays no income tax, so every bucket is worth a full dollar to it. That makes the IRA, worth the least to your children, the natural bucket to give.';
     $$('#hkTo button').forEach(b => { b.setAttribute('aria-pressed', b.dataset.v === HK.to); b.onclick = () => { if (HK.to === b.dataset.v) return; HK.to = b.dataset.v; DH.render(false, true); }; });
-    $('#d1hLegend').innerHTML = HEIR_PARTS.filter(([key]) => key !== 'annuity' || P.annuity > 0).map(([, n, p]) => `<span>${patSw(p)}${n}</span>`).join('') + `<span>${patSw('o')}Heirs' income tax</span><span class="hint">Hover or click a row for its numbers</span>`;
+    $('#d1hLegend').innerHTML = HEIR_PARTS.filter(([key]) => key !== 'annuity' || P.annuity > 0).map(([, n, p]) => `<span>${patSw(p)}${n}</span>`).join('') + `<span>${patSw('o')}Heirs' income tax</span><span class="hint">Click a row for its numbers</span>`;
     panelHeirs(); notesHeirs();
     $('#d1hFoot').innerHTML = `At the end of the plan, in today's dollars. Taxable money gets a step-up in basis; Roth passes whole; IRA money is reduced by the heirs' rate; annuity gains are taxed at it. · ${LEGAL}`;
     requestAnimationFrame(() => drawHeirs($('#d1hSvg'), 2, animate ? 0 : replay ? 1 : 2));
