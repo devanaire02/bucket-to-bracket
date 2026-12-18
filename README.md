@@ -9,12 +9,13 @@ It has two doors:
 - **Drawing income** is for retirees. It shows the order to draw from four buckets (taxable, IRA/401(k), Roth/HSA and a nonqualified annuity), Roth conversions up to a chosen bracket, the years ahead, and what heirs keep.
 - **Still saving** is for people still working. It finds the pre-tax "sweet spot," meaning how much pre-tax money is worth having at retirement given the bracket you plan to draw in. It also shows a year-by-year saving path that follows each person's age: the 401(k) catch-up from 50, the larger catch-up at 60 to 63, the HSA catch-up at 55, and catch-ups going Roth above the wage threshold. Other savings fill the HSA, the Roth IRA (directly when income allows, otherwise the backdoor) and after-tax 401(k) money converted to Roth before taxable, for whichever of those are ticked as open.
 
-Each door has a presentation mode (P), and a "How it's figured" drawer (H) that shows where each figure comes from.
+Each door has a Present mode (P) that steps through every screen, and a "How it's figured" tab that shows where each figure comes from. Click any part of a picture to see what it means.
 
 ## Files
 
 - `index.html` is the whole tool in one file. It's built, so don't edit it by hand.
-- `src/shell.html` holds the markup and CSS. `src/fonts.css` holds the embedded Archivo and Spectral fonts. `src/engine.js` holds the tax and projection math, including the yearly figures block (`TAX`). `src/ui.js` holds everything on screen.
+- `src/shell.html` holds the markup, `src/look.css` the styles and `src/fonts.css` the embedded Newsreader and Archivo fonts. `src/engine.js` holds the tax and projection math, including the yearly figures block (`TAX`).
+- On screen: `src/app.js` (shared pieces, the yearly figures pull, the household panel), `src/door1.js` (Drawing income), `src/door2.js` (Still saving), `src/how.js` (How it's figured) and `src/present.js` (Present). `src/old/` keeps the earlier version's page code for reference.
 - Run `node build.mjs` to write `index.html` and `dist/Bucket-to-Bracket.html`.
 
 ## Yearly figures
