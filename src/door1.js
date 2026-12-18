@@ -296,7 +296,7 @@ function tipYear(i) {
   const res = plan(), y = res.years[i], f = y.flows, o = incOf(y), surv = P.married && y.filing === 'S';
   const who = P.married ? (surv ? `${y.ageA > P.leA ? 'Spouse' : 'You'} alone` : `Ages ${y.ageA} and ${y.ageB}`) : `Age ${y.ageA}`;
   if (YA.view === 'bal') { const b = y.startBal; return { k: `Age ${y.ageA} · start of the year`, t: money(b.V + b.I + b.R + b.A), b: [`<b>IRA and 401(k):</b> ${money(b.I)}`, `<b>Taxable:</b> ${money(b.V)}`, `<b>Roth and HSA:</b> ${money(b.R)}`, b.A > 1 ? `<b>Annuity:</b> ${money(b.A)}` : '', `Tax that year: ${money(y.tax.total)}.`] }; }
-  return { k: `Age ${y.ageA} · ${who}`, t: money(y.tax.agi) + ' of income', b: [
+  return { k: P.married && !surv ? who : `Age ${y.ageA} · ${who}`, t: money(y.tax.agi) + ' of income', b: [
     o.ss > 1 ? `<b>Social Security and pension, taxed part:</b> ${money(o.ss)}` : '',
     o.ira > 1 ? `<b>From the IRA:</b> ${money(o.ira)}${y.rmd > 1 ? ` (required withdrawal ${money(y.rmd)})` : ''}` : '',
     o.conv > 1 ? `<b>Converted to Roth:</b> ${money(o.conv)}` : '',
