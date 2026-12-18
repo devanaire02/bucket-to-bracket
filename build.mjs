@@ -1,4 +1,5 @@
-// Builds the page from src/ (shell.html with fonts.css, engine.js and ui.js inlined).
+// Builds the page from src/: shell.html with fonts.css, look.css, engine.js and the page scripts inlined.
+// The page scripts run in this order inside one function, so nothing is left on window: app, door1, door2, how, present.
 // Writes dist/Bucket-to-Bracket.html (the single file to save or email) and index.html (served by GitHub Pages).
 // Usage: node build.mjs
 import fs from 'node:fs';
@@ -9,11 +10,12 @@ import vm from 'node:vm';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const read = f => fs.readFileSync(path.join(here, 'src', f), 'utf8');
 const shell = read('shell.html');
-for (const m of ['/*FONTS*/', '/*ENGINE*/', '/*UI*/']) {
+const APP = ['app.js', 'door1.js', 'door2.js', 'how.js', 'present.js'];
+for (const m of ['/*FONTS*/', '/*CSS*/', '/*ENGINE*/', '/*APP*/']) {
   if (!shell.includes(m)) throw new Error(`src/shell.html is missing the ${m} marker`);
 }
 // Function replacers so "$" sequences in the scripts are copied literally.
-const out = shell.replace('/*FONTS*/', () => read('fonts.css')).replace('/*ENGINE*/', () => read('engine.js')).replace('/*UI*/', () => read('ui.js'));
+const out = shell.replace('/*FONTS*/', () => read('fonts.css')).replace('/*CSS*/', () => read('look.css')).replace('/*ENGINE*/', () => read('engine.js')).replace('/*APP*/', () => APP.map(f => `/* ===== ${f} ===== */\n` + read(f)).join('\n'));
 fs.mkdirSync(path.join(here, 'dist'), { recursive: true });
 fs.writeFileSync(path.join(here, 'dist', 'Bucket-to-Bracket.html'), out);
 fs.writeFileSync(path.join(here, 'index.html'), out);

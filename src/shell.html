@@ -4,831 +4,93 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Bucket to Bracket · A.A.I. Research Intelligence</title>
+<meta name="description" content="Tax-efficient retirement income: which bucket to draw from, how far to fill each tax bracket, and how much pre-tax saving is worth having.">
 <style>
 /*FONTS*/
-:root{
- /* A.A.I. blue and orange. Reference: ../../Markets/market_drawdowns_and_down_days.html */
- --ink:#111a3a;--ink-2:#2b355a;--ink-3:#5d6784;--ink-4:#8a93ab;
- --page:#f4f6fa;--paper:#ffffff;--well:#e9edf4;--hair:#dde2ec;--hair-2:#c7cedc;
- --bar:#101a42;--bar-muted:#a4b3de;--side-a:#0f1840;--side-b:#20338a;--side-muted:#aebae0;
- --accent:#20338a;--accent-50:#eef2fb;--hl:#2f5fe0;--line:#111a3a;
- /* Bucket colors, mapping B (chosen Dec 13, 2026): warm means tax still owed. Tax-deferred money and annuity
-    gains are warm, Roth is cool, taxable sits in between, and tax paid is the deepest orange. Keep in step with C in ui.js.
-    --c-tax is the taxable bucket (the name predates the remap); tax paid is --c-paid. */
- --c-tax:#8fb3ea;--c-tax-l:#bcd1f3;--c-ira:#f2a65e;--c-ira-l:#f8cc9d;--c-roth:#2f5fe0;--c-roth-l:#7fa2f2;--c-hsa:#1a2a78;
- --c-ann:#e6c49c;--c-ann-l:#f1dcc2;--c-ss:#bcc3d0;--c-gain:#7aa3e6;--c-paid:#e0621e;--c-paid-l:#f4a77a;
- --display:'Spectral',Georgia,serif;--sans:'Archivo',system-ui,sans-serif;
- /* type grows a little on wide windows (half of an ultra-wide monitor is about 1720 px) */
- --fs:1;
- --r-sm:6px;--r-md:10px;--r-lg:14px;
- --sh:0 1px 2px rgba(17,26,58,.05),0 10px 30px rgba(17,26,58,.07);
-}
-@media (min-width:1560px){:root{--fs:1.07}}
-@media (min-width:1860px){:root{--fs:1.12}}
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth}
-body{font-family:var(--sans);background:var(--page);color:var(--ink);font-size:calc(14.5px*var(--fs));line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden;font-variant-numeric:tabular-nums}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-input,select{font:inherit;color:inherit}
-:focus-visible{outline:2px solid var(--hl);outline-offset:2px;border-radius:4px}
-.wrap{max-width:1760px;margin:0 auto;padding:0 clamp(20px,2.6vw,56px)}
-.num{font-variant-numeric:tabular-nums}
-
-/* top bar (house) */
-.topbar{background:var(--bar);position:sticky;top:0;z-index:30}
-.topbar .wrap{display:flex;align-items:center;justify-content:space-between;height:60px;gap:16px}
-.brand{display:flex;align-items:center;gap:12px;min-width:0}
-.brand-icon{width:32px;height:32px;background:rgba(255,255,255,.12);border-radius:8px;display:grid;place-items:center;flex:none}
-.brand-name{font-family:var(--display);font-weight:400;font-size:calc(18px*var(--fs));color:#fff;white-space:nowrap;letter-spacing:.01em}
-.brand-name b{font-weight:400}
-.brand-tool{font-size:calc(13px*var(--fs));color:var(--bar-muted);margin-left:16px;padding-left:16px;border-left:1px solid rgba(255,255,255,.16);white-space:nowrap}
-.brand-name span{color:var(--bar-muted);margin-left:.35em}
-.doors{display:flex;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:999px;padding:3px;position:relative}
-.doors button{position:relative;z-index:1;font-size:calc(13px*var(--fs));font-weight:500;color:rgba(255,255,255,.75);padding:6px 16px;border-radius:999px;transition:color .3s}
-.doors button[aria-pressed="true"]{color:var(--ink)}
-.doors .pill{position:absolute;top:3px;bottom:3px;border-radius:999px;background:#fff;transition:left .45s cubic-bezier(.2,.8,.2,1),width .45s cubic-bezier(.2,.8,.2,1)}
-
-
-/* door transitions */
-.door{display:none}
-.door.on{display:block;animation:doorIn .6s cubic-bezier(.2,.8,.2,1)}
-@keyframes doorIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
-
-/* header */
-.head{padding:clamp(28px,4vh,56px) 0 clamp(20px,2.8vh,36px)}
-.head h1{font-family:var(--display);font-weight:300;font-size:clamp(36px,2.2vw + 14px,62px);line-height:1.04;letter-spacing:-.015em;max-width:22ch}
-.head p{font-family:var(--display);font-weight:300;font-size:clamp(17px,.5vw + 11px,22px);line-height:1.5;color:var(--ink-2);margin-top:14px;max-width:62ch}
-
-/* layout */
-.main{display:grid;grid-template-columns:clamp(300px,19vw,350px) minmax(0,1fr);gap:clamp(22px,1.8vw,36px);align-items:start}
-.panel{background:var(--paper);border:1px solid var(--hair);border-radius:var(--r-lg);padding:20px 20px 8px;position:sticky;top:80px;max-height:calc(100vh - 96px);overflow:auto;scrollbar-width:thin}
-.panel h2{font-size:calc(18px*var(--fs));font-weight:600;margin-bottom:4px}
-.panel .sub{font-size:calc(12.5px*var(--fs));color:var(--ink-3);margin-bottom:14px}
-.grp{border-top:1px solid var(--hair);padding:14px 0 12px}
-.grp:first-of-type{border-top:0;padding-top:4px}
-.grp-t{font-size:calc(11.5px*var(--fs));font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:10px}
-.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.fld{margin-bottom:10px}
-.fld label{display:block;font-size:calc(12px*var(--fs));color:var(--ink-3);margin-bottom:4px}
-.in{width:100%;border:1px solid var(--hair-2);border-radius:var(--r-sm);padding:7px 10px;font-size:calc(14px*var(--fs));font-weight:500;color:var(--ink);background:#fff;transition:border-color .2s,box-shadow .2s}
-.in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(32,51,138,.14)}
-select.in{appearance:none;font-family:var(--sans);background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2320338a' stroke-width='1.8' fill='none'/%3E%3C/svg%3E") no-repeat right 10px center;padding-right:28px}
-.seg{display:flex;border:1px solid var(--hair-2);border-radius:var(--r-sm);overflow:hidden;background:#fff}
-.seg button{flex:1;padding:7px 4px;font-size:calc(12.5px*var(--fs));font-weight:500;color:var(--ink-3);transition:background .25s,color .25s}
-.seg button+button{border-left:1px solid var(--hair)}
-.seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
-.panel [hidden]{display:none!important}
-.fld label.chk{display:flex;margin:0;align-items:center;gap:9px;padding:5px 1px;font-size:calc(13px*var(--fs));color:var(--ink-2);cursor:pointer;line-height:1.3}
-.fld .chk input{width:16px;height:16px;margin:0;flex:none;accent-color:var(--accent);cursor:pointer}
-.opens .seg{margin:2px 0 6px 25px}
-.sw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
-.hint{font-size:calc(11.5px*var(--fs));color:var(--ink-4);margin-top:3px}
-.figs-hint{margin:6px 0 10px;line-height:1.4}
-.rng{display:flex;align-items:center;gap:10px}
-.rng input{flex:1;accent-color:var(--accent)}
-.rng output{font-size:calc(13.5px*var(--fs));font-weight:600;color:var(--ink);min-width:44px;text-align:right}
-
-/* stage */
-.stagecard{background:var(--paper);border:1px solid var(--hair);border-radius:var(--r-lg);box-shadow:var(--sh);overflow:hidden}
-.ctrl{padding:18px 22px 16px;border-bottom:1px solid var(--hair);display:grid;gap:14px}
-.strats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.strat{text-align:left;border:1px solid var(--hair);border-radius:var(--r-md);padding:11px 12px 12px;background:#fff;transition:border-color .25s,background .25s,transform .2s}
-.strat:hover{border-color:var(--hair-2);transform:translateY(-1px)}
-.strat b{display:block;font-size:calc(15.5px*var(--fs));font-weight:600;color:var(--ink)}
-.strat span{display:block;font-size:calc(12px*var(--fs));color:var(--ink-3);margin-top:2px;line-height:1.4}
-.strat[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-50);box-shadow:inset 0 0 0 1px var(--accent)}
-.ctrl-row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:14px 22px}
-.ctrl-row .fld{margin:0}
-.ctrl-row .seg{min-width:220px}
-.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--hair-2);border-radius:var(--r-sm);padding:7px 12px;font-size:calc(12.5px*var(--fs));font-weight:500;color:var(--ink);background:#fff;transition:background .2s}
-.btn:hover{background:var(--accent-50)}
-.stage{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(280px,1fr);gap:0}
-.svgbox{background:radial-gradient(120% 90% at 50% 10%,#fbfcfe 0%,#f2f5fa 70%,#ecf0f6 100%);border-right:1px solid var(--hair);position:relative}
-.svgbox svg{display:block;width:100%;height:auto}
-.cascade{padding:20px 22px 18px;display:flex;flex-direction:column}
-.cascade h3{font-size:calc(17px*var(--fs));font-weight:600}
-.cascade .cap{font-size:calc(12.5px*var(--fs));color:var(--ink-3);margin:2px 0 12px}
-.steps{list-style:none;display:grid;gap:2px;counter-reset:s}
-.steps li{display:grid;grid-template-columns:22px 1fr;gap:10px;padding:9px 0;border-top:1px dashed var(--hair);opacity:.25;transform:translateX(6px);transition:opacity .45s,transform .45s}
-.steps li.on{opacity:1;transform:none}
-.steps li:first-child{border-top:0}
-.dot{width:14px;height:14px;border-radius:50%;margin-top:4px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.55)}
-.steps .t{font-size:calc(13.5px*var(--fs));font-weight:600;color:var(--ink)}
-.steps .t em{font-style:normal;font-weight:600;color:var(--ink);margin-left:6px}
-.steps .d{font-size:calc(12.5px*var(--fs));color:var(--ink-3);line-height:1.45;margin-top:1px}
-.meter{margin-top:auto;padding-top:14px}
-.meter-top{display:flex;justify-content:space-between;align-items:baseline;font-size:calc(12.5px*var(--fs));color:var(--ink-3)}
-.meter-top b{font-size:calc(20px*var(--fs));color:var(--ink);font-weight:700}
-.bar{height:12px;border-radius:99px;background:var(--well);overflow:hidden;margin-top:6px;display:flex}
-.bar i{display:block;height:100%;width:0;transition:width .9s cubic-bezier(.2,.8,.2,1)}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--hair)}
-.kpi{padding:14px 20px;border-left:1px solid var(--hair)}
-.kpi:first-child{border-left:0}
-.kpi .k{font-size:calc(12.5px*var(--fs));color:var(--ink-3)}
-.kpi .v{font-weight:700;font-stretch:92%;font-size:clamp(24px,1vw + 12px,34px);line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
-.kpi .s{font-size:calc(11.5px*var(--fs));color:var(--ink-4)}
-
-/* sections */
-.sec{margin-top:clamp(30px,4vh,52px)}
-.sec-h{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:14px}
-.sec-h h2{font-family:var(--display);font-weight:300;font-size:clamp(26px,1.2vw + 12px,38px);line-height:1.1;letter-spacing:-.01em}
-.sec-h p{font-size:calc(13.5px*var(--fs));color:var(--ink-3);max-width:70ch;margin-top:3px}
-.card{background:var(--paper);border:1px solid var(--hair);border-radius:var(--r-lg);padding:18px 20px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:calc(12px*var(--fs));color:var(--ink-3)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:11px;height:11px;border-radius:3px;display:inline-block}
-.chartwrap{position:relative}
-.chartwrap svg{display:block;width:100%;height:auto}
-.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:8px;padding:9px 11px;font-size:calc(12px*var(--fs));line-height:1.5;min-width:180px;opacity:0;transition:opacity .15s;z-index:5}
-.tip b{font-size:calc(13.5px*var(--fs));font-weight:600}
-.tip .r{display:flex;justify-content:space-between;gap:14px}
-.tip .r span:last-child{font-weight:600}
-table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:calc(13.5px*var(--fs))}
-.cmp th{font-size:calc(12px*var(--fs));font-weight:500;color:var(--ink-3);text-align:right;padding:8px 10px;border-bottom:1px solid var(--hair)}
-.cmp th:first-child,.cmp td:first-child{text-align:left}
-.cmp td{padding:11px 10px;border-bottom:1px solid var(--hair);text-align:right;font-size:calc(13.5px*var(--fs))}
-.cmp td:first-child{font-size:calc(15px*var(--fs));font-weight:600}
-.cmp tr{cursor:pointer;transition:background .2s}
-.cmp tbody tr:hover{background:#f6f8fc}
-.cmp tr.sel{background:var(--accent-50)}
-.cmp tr.sel td:first-child{box-shadow:inset 3px 0 0 var(--accent)}
-.best{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--accent);margin-right:7px;vertical-align:1px}
-.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
-.per{display:grid;gap:12px;margin-top:6px}
-.per-row{display:grid;grid-template-columns:118px 1fr 56px;gap:12px;align-items:center;font-size:calc(13px*var(--fs))}
-.per-row .lbl{color:var(--ink-2)}
-.per-row .trk{height:14px;background:var(--well);border-radius:99px;overflow:hidden}
-.per-row .trk i{display:block;height:100%;border-radius:99px;transition:width .9s cubic-bezier(.2,.8,.2,1)}
-.per-row .val{font-weight:600;text-align:right;color:var(--ink)}
-.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
-.hrow{display:grid;grid-template-columns:120px 1fr 104px;gap:12px;align-items:center;padding:10px 8px;border-radius:8px;cursor:pointer;transition:background .2s}
-.hrow:hover{background:#f6f8fc}.hrow.sel{background:var(--accent-50);box-shadow:inset 3px 0 0 var(--accent)}
-.hn{font-size:calc(14.5px*var(--fs));font-weight:600}
-.htrk{display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--well)}
-.htrk i{display:block;height:100%;width:0;transition:width 1s cubic-bezier(.2,.8,.2,1)}
-.hv{text-align:right;line-height:1.25}.hv b{font-size:calc(16px*var(--fs));font-weight:700;display:block}.hv span{font-size:calc(11.5px*var(--fs));color:var(--ink-3)}
-.note{border:1px solid var(--hair);border-radius:var(--r-md);padding:14px 16px;background:#fff}
-.note h4{font-size:calc(15.5px*var(--fs));font-weight:600;margin-bottom:4px}
-.note p{font-size:calc(13px*var(--fs));color:var(--ink-2)}
-.note.warm{background:#fff6ee;border-color:#f6d9c2}
-.foot{margin:40px 0 50px;font-size:calc(12px*var(--fs));color:var(--ink-3);border-top:1px solid var(--hair);padding-top:16px;max-width:110ch}
-.foot p+p{margin-top:6px}
-.foot .figs{margin-top:10px;color:var(--ink-2)}
-.foot .figs b{font-weight:600}
-.foot .legal{margin-top:14px;padding-top:12px;border-top:1px solid var(--hair);font-size:calc(12.5px*var(--fs));color:var(--ink-2);letter-spacing:.01em}
-
-/* door 2 */
-.vessels svg{display:block;width:100%;height:auto}
-.verdict{font-family:var(--display);font-weight:300;font-size:clamp(19px,.6vw + 11px,25px);line-height:1.45;color:var(--ink);padding:18px 22px;border-bottom:1px solid var(--hair)}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{position:relative;border:1px solid var(--hair-2);border-radius:999px;padding:8px 14px 8px 14px;font-size:calc(13px*var(--fs));font-weight:500;background:#fff;color:var(--ink-2);transition:all .25s}
-.chip:hover{border-color:var(--accent)}
-.chip{display:inline-flex;align-items:center}
-/* the rank bubble is sized in em so it grows with the number inside it */
-.chip .rk{display:none;flex:none;width:1.75em;height:1.75em;border-radius:50%;background:var(--ink);color:#fff;font-size:calc(11.5px*var(--fs));font-weight:600;line-height:1;place-items:center;margin-right:.6em}
-.chip.on{border-color:var(--ink);background:var(--accent-50);color:var(--ink);padding-left:8px}
-.chip.on .rk{display:inline-grid}
-.reasons{list-style:none;display:grid;gap:9px;margin-top:12px}
-.reasons li{font-size:calc(13.5px*var(--fs));color:var(--ink-2);padding-left:18px;position:relative}
-.reasons li::before{content:"";position:absolute;left:2px;top:.55em;width:7px;height:7px;border-radius:2px;background:var(--accent);transform:rotate(45deg)}
-.rio{display:grid;gap:14px}
-.rio-cap{border-top:1px dashed var(--hair);padding-top:12px;font-size:calc(12.5px*var(--fs));color:var(--ink-3)}
-.rio-row .top{display:flex;justify-content:space-between;align-items:baseline;font-size:calc(13px*var(--fs));color:var(--ink-2)}
-.rio-row .top b{font-size:calc(24px*var(--fs));font-weight:700;font-stretch:92%;color:var(--ink)}
-.rio-row .trk{height:18px;border-radius:5px;background:var(--well);overflow:hidden;margin-top:5px}
-.rio-row .trk i{display:block;height:100%;transition:width 1s cubic-bezier(.2,.8,.2,1)}
-.presets{display:flex;gap:8px;flex-wrap:wrap}
-.callout{border-left:3px solid var(--accent);background:#f4f7fd;padding:12px 14px;border-radius:0;font-size:calc(13.5px*var(--fs));color:var(--ink-2);margin-top:14px}
-.callout b{color:var(--ink)}
-
-
-.topbar-right{display:flex;align-items:center;gap:16px}
-.pv-launch{display:inline-flex;align-items:center;gap:7px;font:500 calc(12.5px*var(--fs)) var(--sans);color:#fff;background:none;border:1px solid rgba(255,255,255,.32);border-radius:8px;padding:6px 14px 6px 11px;white-space:nowrap;transition:background .2s}
-.pv-launch:hover{background:rgba(255,255,255,.1)}
-/* flow */
-.flowbox{position:relative;padding:18px 22px 6px;background:#fff}
-.flow-head{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:6px}
-.flow-t{font-size:calc(18px*var(--fs));font-weight:600;color:var(--ink)}
-.flow-s{font-size:calc(12.5px*var(--fs));color:var(--ink-3)}
-#flow{display:block;width:100%;height:auto}
-#flow .rib{transition:opacity .25s}
-#flow.hovering .rib{opacity:.12}
-#flow.hovering .rib.hot{opacity:.78}
-.steps2{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:0;border-top:1px solid var(--hair)}
-.steps2 li{padding:14px 16px 16px;border-left:1px solid var(--hair);opacity:.28;transition:opacity .5s,background .5s;position:relative}
-.steps2 li:first-child{border-left:0}
-.steps2 li.on{opacity:1}
-.steps2 li.now{background:#f5f7fc}
-.steps2 li.now::before{content:"";position:absolute;left:0;right:0;top:-1px;height:3px;background:var(--accent)}
-.steps2 .h{display:flex;align-items:center;gap:8px;font-size:calc(12px*var(--fs));color:var(--ink-3)}
-.steps2 .h i{width:10px;height:10px;border-radius:2px;flex:none}
-.steps2 .t{font-size:calc(15px*var(--fs));font-weight:600;color:var(--ink);margin-top:6px;line-height:1.25}
-.steps2 .v{font-size:calc(14px*var(--fs));font-weight:600;color:var(--ink);margin-top:2px}
-.steps2 .d{font-size:calc(12.5px*var(--fs));color:var(--ink-3);line-height:1.45;margin-top:6px}
-/* flow transport */
-.flow-ctl{display:flex;align-items:center;gap:10px 16px;flex-wrap:wrap;padding:8px 0 10px;border-bottom:1px solid var(--hair);margin-bottom:4px}
-.fc-btns{display:flex;align-items:center;gap:6px}
-.fc-b{white-space:nowrap;flex:none;display:inline-flex;align-items:center;justify-content:center;gap:7px;height:34px;padding:0 13px;border:1px solid var(--hair-2);border-radius:var(--r-sm);background:#fff;font-size:calc(13px*var(--fs));font-weight:500;color:var(--ink);transition:background .2s,opacity .2s}
-.fc-b:hover:not(:disabled){background:var(--accent-50)}
-.fc-b:disabled{opacity:.38;cursor:default}
-.fc-b.ic{width:34px;padding:0}
-.fc-b.fc-main{min-width:122px;background:var(--ink);border-color:var(--ink);color:#fff}
-.fc-b.fc-main:hover:not(:disabled){background:var(--accent)}
-.fc-lbl{flex:1 1 220px;min-width:0;font-size:calc(12.5px*var(--fs));color:var(--ink-3);display:flex;gap:10px;align-items:baseline;white-space:nowrap;overflow:hidden}
-.fc-lbl b{font-weight:600;font-size:calc(12px*var(--fs));letter-spacing:.06em;text-transform:uppercase;color:var(--ink-3);flex:none}
-.fc-lbl span{font-size:calc(15px*var(--fs));font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis}
-.seg.sm button{padding:5px 11px;font-size:calc(12px*var(--fs))}
-#flow.stepping{cursor:pointer}
-#flow:focus{outline:none}#flow:focus-visible{outline:2px solid var(--hl);outline-offset:2px}
-.steps2 li{cursor:pointer}
-.steps2 li:hover:not(.now){background:#f8f9fc}
-.steps2 li:focus-visible{outline:2px solid var(--hl);outline-offset:-2px}
-#pv #flowCard .flowbox{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"ctl head" "svg svg";column-gap:16px;align-items:center}
-#pv #flowCard .flow-ctl{grid-area:ctl;border-bottom:0;padding:2px 0 6px;margin:0}
-#pv #flowCard .flow-head{grid-area:head;margin:0}
-#pv #flowCard #flow{grid-area:svg}
-#pv #flowCard .flow-ctl{flex-wrap:nowrap}#pv #flowCard .fc-lbl{flex:1 1 auto}
-.pv-all[hidden]{display:none}
-.pv-mixbar i.sm{padding:0;align-items:center}
-.pv-mixbar i.sm b{font-size:calc(17px*var(--fs))}
-.pv-rules h4 .nm{flex:1}
-.pv-rules h4 .bal{display:flex;flex-direction:column;align-items:flex-end;line-height:1.05;text-align:right}
-.pv-rules h4 .bal b{font-family:var(--sans);font-weight:700;font-stretch:92%;color:#fff}
-.pv-rules h4 .bal em{font:400 12.5px var(--sans);font-style:normal;color:var(--sage2);margin-top:4px}
-@media (max-width:760px){.fc-b{height:36px}.fc-lbl{flex-basis:100%;order:3}#fcStart{font-size:0;gap:0;width:36px;padding:0}.pv-all{display:none!important}}
-/* saving path */
-#pathSec{margin-top:28px}
-.path-t{font-size:calc(18px*var(--fs));font-weight:600;color:var(--ink);margin-bottom:8px}
-#pathLegend{margin-bottom:8px}
-.pathsum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--hair);margin-top:10px}
-.pathsum .ps{padding:14px 16px 4px;border-left:1px solid var(--hair)}
-.pathsum .ps:first-child{border-left:0;padding-left:2px}
-.pathsum .k{display:flex;align-items:center;gap:7px;font-size:calc(12px*var(--fs));color:var(--ink-3)}
-.pathsum .k i{width:9px;height:9px;transform:rotate(45deg);flex:none}
-.pathsum .v{font-size:clamp(22px,.9vw + 11px,32px);font-weight:700;font-stretch:92%;color:var(--ink);margin-top:4px;line-height:1.1}
-.pathsum .s{font-size:calc(12.5px*var(--fs));color:var(--ink-3);margin-top:4px;line-height:1.4}
-@media (max-width:760px){.pathsum{grid-template-columns:1fr 1fr}.pathsum .ps:nth-child(3){border-left:0;padding-left:2px}}
-#pv #pathSec{position:relative}#pv #pathSec > .sec-h{display:flex;position:absolute;right:16px;top:10px;margin:0;z-index:2}#pv #pathSec > .sec-h .seg{min-width:0!important}#pv #pathSec > .sec-h .seg button{padding:5px 12px;font-size:calc(12px*var(--fs));white-space:nowrap}#pv #pathLegend{min-height:30px;align-items:center;padding-right:300px}
-#pv #pathSec > .sec-h > div:first-child{display:none}
-#pv #pathSec .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
-#pv #pathSec .path-t{display:none}
-#pv #pathSvg{height:clamp(240px,calc(100vh - 560px),900px)}#pv #pathSec .card{padding:12px 18px 6px}#pv #pathLegend{margin-bottom:2px}#pv .pathsum{margin-top:4px}#pv .pathsum .ps{padding:8px 14px 2px}#pv .pathsum .v{font-size:calc(21px*var(--fs))}#pv .pathsum .s{font-size:calc(12px*var(--fs))}
-/* door 2 gauge */
-.gaugebox{padding:20px 24px 18px;border-right:1px solid var(--hair);background:#fff}
-.g-head{margin-bottom:14px}
-.grow{display:grid;grid-template-columns:calc(96px*var(--fs)) 1fr calc(76px*var(--fs));gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--hair)}
-.grow:first-child{border-top:0}
-.grow .gl{font-size:calc(15px*var(--fs));font-weight:600}
-.grow .gl span{display:block;font-family:var(--sans);font-size:calc(11.5px*var(--fs));font-weight:400;color:var(--ink-3)}
-.grow .gv{font-size:calc(14px*var(--fs));font-weight:600;text-align:right}
-.gtrk{position:relative;height:30px;background:var(--well);border-radius:4px}
-.gtrk .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px 0 0 4px;transition:width 1.1s cubic-bezier(.16,1,.3,1)}
-.gtrk .over{position:absolute;top:0;bottom:0;width:0;background:repeating-linear-gradient(135deg,var(--c-paid) 0 5px,var(--c-paid-l) 5px 9px);transition:left 1.1s cubic-bezier(.16,1,.3,1),width 1.1s cubic-bezier(.16,1,.3,1)}
-.gtrk .mark{position:absolute;top:-8px;bottom:-8px;width:0;border-left:2.5px solid var(--line);transition:left 1.1s cubic-bezier(.16,1,.3,1)}
-.gtrk .mark b{position:absolute;bottom:calc(100% + 2px);left:-1px;transform:translateX(-50%);white-space:nowrap;font-size:calc(13px*var(--fs));font-weight:600;color:var(--ink)}
-.gtrk .ticks{position:absolute;inset:0;pointer-events:none}
-.g-foot{font-size:calc(12.5px*var(--fs));color:var(--ink-3);margin-top:12px;border-top:1px solid var(--hair);padding-top:12px}
-.nb{margin-bottom:16px}
-.nb .nl{display:flex;justify-content:space-between;font-size:calc(12.5px*var(--fs));color:var(--ink-3);margin-bottom:5px}
-.nb .nl b{font-size:calc(15px*var(--fs));color:var(--ink);font-weight:700}
-.nbar{display:flex;height:34px;border-radius:4px;overflow:hidden;background:var(--well)}
-.nbar i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:calc(12.5px*var(--fs));font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;width:0;transition:width 1s cubic-bezier(.16,1,.3,1)}
-.nkey{display:flex;gap:16px;flex-wrap:wrap;font-size:calc(12px*var(--fs));color:var(--ink-3);margin-top:4px}
-.nkey span{display:inline-flex;align-items:center;gap:6px}.nkey i{width:10px;height:10px;border-radius:2px}
-/* ============ presentation ============ */
-body.presenting{overflow:hidden}
-/* ===== How it's figured: a side drawer showing where each figure comes from ===== */
-:root{--howW:clamp(360px,30vw,540px);--howWpv:clamp(330px,25vw,460px)}
-.how{position:fixed;top:0;bottom:0;right:0;width:var(--howW);z-index:70;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);border-left:1px solid var(--hair);box-shadow:-30px 0 70px -30px rgba(10,20,60,.45);transform:translateX(105%);visibility:hidden;transition:transform .5s cubic-bezier(.22,.8,.24,1),visibility 0s linear .5s}
-.how.on{transform:none;visibility:visible;transition:transform .5s cubic-bezier(.22,.8,.24,1)}
-.how.inpv{width:var(--howWpv);border:0;border-radius:16px 0 0 16px}
-.how:focus{outline:none}
-.how-h{flex:none;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:clamp(18px,1.5vw,26px) clamp(20px,1.7vw,30px) 14px;border-bottom:1px solid var(--hair)}
-.how-eb{font:600 calc(10.5px*var(--fs)) var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--hl)}
-.how-h h2{font:300 calc(26px*var(--fs))/1.15 var(--display);margin-top:6px;letter-spacing:-.005em}
-.how-x{flex:none;width:36px;height:36px;border-radius:50%;border:1px solid var(--hair-2);background:#fff;color:var(--ink-2);font:400 22px/1 var(--sans);cursor:pointer}
-.how-x:hover{border-color:var(--accent);color:var(--accent)}
-.how-tabs[hidden]{display:none}
-.how-tabs{display:flex;gap:3px;margin-top:12px;padding:3px;background:var(--well);border-radius:999px;width:max-content}
-.how-tabs button{font:600 calc(12px*var(--fs)) var(--sans);padding:7px 14px;border-radius:999px;border:0;background:none;color:var(--ink-3);cursor:pointer;transition:background .2s,color .2s}
-.how-tabs button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(10,20,60,.14)}
-.how-body{flex:1;min-height:0;overflow-y:auto;padding:4px clamp(20px,1.7vw,30px) 26px;scrollbar-width:thin}
-.how-i{padding:18px 0;border-bottom:1px solid var(--hair)}
-.how-k{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
-.how-k h3{font:600 calc(15px*var(--fs))/1.3 var(--sans)}
-.how-k b{font:700 calc(21px*var(--fs)) var(--sans);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ink)}
-.how-i p,.how-p{font-size:calc(13.5px*var(--fs));line-height:1.5;color:var(--ink-2);margin-top:6px}
-.how-i p.how-n{font-size:calc(12.5px*var(--fs));color:var(--ink-3)}
-.how-m{margin-top:10px;background:var(--well);border-radius:10px;padding:4px 14px}
-.how-r{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:7px 0;font-size:calc(13px*var(--fs));line-height:1.4;color:var(--ink-2)}
-.how-r+.how-r{border-top:1px dashed var(--hair-2)}
-.how-r b{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
-.how-r i{font-style:normal;color:var(--ink-3)}
-.how-r.sub{border-top:1px solid var(--ink-4)}
-.how-r.sub span{color:var(--ink)}
-.how-r.tot{border-top:1.5px solid var(--ink);color:var(--ink);font-weight:600}
-.how-r.tot b{font-size:calc(14.5px*var(--fs));font-weight:700}
-.how-sub{font:600 calc(10.5px*var(--fs)) var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--ink-3);padding:12px 0 2px}
-.how-t{width:100%;border-collapse:collapse;font-size:calc(12.5px*var(--fs));font-variant-numeric:tabular-nums;margin:6px 0 2px}
-.how-t th{font-weight:600;color:var(--ink-3);text-align:right;padding:6px 0 6px 10px;border-bottom:1px solid var(--ink-4);font-size:calc(11px*var(--fs))}
-.how-t td{text-align:right;padding:6px 0 6px 10px;border-bottom:1px dashed var(--hair-2);color:var(--ink-2)}
-.how-t th:first-child,.how-t td:first-child{text-align:left;padding-left:0}
-.how-ul{margin:10px 0 0;padding-left:18px;font-size:calc(13.5px*var(--fs));line-height:1.5;color:var(--ink-2)}
-.how-ul li+li{margin-top:7px}
-.how-ul li::marker{color:var(--hl)}
-.how-src{margin-top:18px;padding:14px 16px;border-radius:10px;background:var(--accent-50);font-size:calc(12px*var(--fs));line-height:1.5;color:var(--ink-2)}
-.how-src b{display:block;font:600 calc(10.5px*var(--fs)) var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
-.how-src p+p{margin-top:6px}
-.how-link{display:inline-flex;align-items:center;gap:6px;font:600 calc(12.5px*var(--fs)) var(--sans);color:var(--accent);background:none;border:0;padding:4px 0;cursor:pointer}
-.how-link svg{flex:none}
-.how-link:hover{text-decoration:underline;text-underline-offset:3px}
-.how-line{display:flex;justify-content:flex-end;padding:10px 4px 0}
-.sec-h .how-link{margin-top:6px}
-.cascade .how-link{margin:-6px 0 10px}
-#pv .how-link,#pv .how-line{display:none}
-#pv .how-line.keep{display:flex;justify-content:flex-start;padding:14px 0 0}
-#pv .how-line.keep .how-link{display:inline-flex;font-size:calc(13px*var(--fs))}
-/* with room to spare, the slide moves left of the drawer; in a narrower window the drawer sits over it */
-.pv.howon .pv-view,.pv.howon .pv-notes,.pv.howon .pv-bar{margin-right:calc(var(--howWpv) + 4px)}
-.pv.howon .pv-inner,.pv.howon .pv-bar{padding-right:clamp(12px,1.4vw,28px)}
-#pv.howon #flowCard .flow-ctl{flex-wrap:wrap;row-gap:6px}
-#pv.howon #flowCard .fc-lbl{flex:1 0 auto;max-width:100%}
-@media (prefers-reduced-motion:reduce){.how,.how.on{transition:none}}
-@media print{.how{display:none!important}}
-
-.pv{--champ:#7fcbff;--cream:#e8ecf8;--sage:#8f9bc4;--sage2:#aebae0;--hairc:rgba(174,186,224,.3);--pvbg:#17235b;position:fixed;inset:0;z-index:60;display:none;flex-direction:column;color:#fff;background:radial-gradient(120% 90% at 85% 0%,#24398f 0%,#16225a 45%,#0d1538 100%);font-family:var(--sans)}
-.pv.on{display:flex}
-.pv button{font-family:inherit;cursor:pointer}
-
-
-
-.pv-top{flex:none;height:64px;display:flex;align-items:center;gap:18px;padding:0 clamp(16px,4.6vw,80px);position:relative;z-index:4}
-.pv-brand{font:600 12.5px var(--sans);letter-spacing:.22em;text-transform:uppercase;color:#fff;white-space:nowrap}
-.pv-brand span{color:var(--sage2);font-weight:400}
-.pv-chip{margin-left:auto;display:flex;align-items:stretch;border:1px solid var(--hairc);border-radius:8px;overflow:hidden;background:transparent;color:var(--cream);font:500 11.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;padding:0}
-.pv-chip span{padding:9px 12px;border-left:1px solid var(--hairc)}
-.pv-chip span:first-child{border-left:0}
-.pv-chip .ed{color:var(--champ);display:flex;align-items:center}
-.pv-chip:hover,.pv-chip[aria-expanded="true"]{background:rgba(255,255,255,.06)}
-.pv-tools{display:flex;gap:2px}
-.pv-tool{font:500 11.5px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--sage);padding:9px 10px;border:1px solid transparent;border-radius:8px;background:none;white-space:nowrap}
-.pv-tool:hover{color:#fff}
-.pv-tool[aria-pressed="true"]{color:var(--champ);border-color:var(--hairc)}
-.pv-tool[hidden]{display:none}
-.pv-exit{color:var(--champ);border-color:var(--hairc);margin-left:6px}
-.pv-pop{position:absolute;top:60px;right:clamp(16px,4.6vw,80px);width:min(480px,calc(100vw - 28px));background:#fff;color:var(--ink);border:1px solid var(--hair);border-radius:12px;box-shadow:0 30px 70px rgba(5,10,35,.45);padding:18px;z-index:6}
-.pv-pop[hidden]{display:none}
-.pv-pop-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}
-.pv-pop label{display:block;font:600 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--ink-3);margin-bottom:5px}
-
-.pv-pop p{font-size:calc(12px*var(--fs));color:var(--ink-3);margin-top:12px}
-.pv-view{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;position:relative;z-index:1;scrollbar-width:thin;scrollbar-color:rgba(174,186,224,.35) transparent}
-.pv-view:focus{outline:none}
-.pv-slide{display:none}.pv-slide.on{display:flex;flex-direction:column;min-height:100%}
-.pv-inner{flex:1;width:100%;max-width:1760px;margin:0 auto;padding:clamp(6px,1.6vh,22px) clamp(16px,4.6vw,80px) clamp(16px,2.6vh,40px);display:flex;flex-direction:column}
-.pv-body{flex:1;min-height:0}
-.pv-head{margin-bottom:clamp(14px,2.6vh,32px)}
-.pv-eye{font:600 12.5px var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--champ);margin-bottom:12px}
-.pv-title{font-family:var(--display);font-weight:300;font-size:clamp(32px,3.1vw,60px);line-height:1.05;letter-spacing:-.01em;color:#fff;max-width:30ch;text-wrap:balance}
-.pv-lead{font-family:var(--display);font-weight:300;color:var(--sage2);font-size:clamp(17px,1.38vw,25px);line-height:1.4;margin-top:12px;max-width:66ch}
-#pv .pv-body > *{color:var(--ink)}
-#pv .stagecard,#pv .card,#pv .note{border-radius:12px;box-shadow:none;border-color:transparent}
-#pv .sec{margin:0}
-#pv .sec > .sec-h{display:none}
-#pv .flowbox{background:#fff}
-#pv .stagecard{background:#fff;overflow:hidden}
-
-#pv #notesWrap h3{display:none}
-#pv .notes{grid-template-columns:repeat(3,minmax(0,1fr))}
-.pv-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:clamp(12px,1.4vw,22px)}
-.pv-tile{container-type:inline-size;border:1px solid var(--hairc);border-radius:12px;background:rgba(255,255,255,.06);padding:16px 18px;color:#fff}
-.pv-tile .k{font-size:calc(13.5px*var(--fs));font-weight:500;color:#fff;display:flex;align-items:center;gap:8px}
-.pv-tile .k i{width:10px;height:10px;transform:rotate(45deg);flex:none}
-.pv-tile .s{font-size:calc(12px*var(--fs));color:var(--sage2);margin-top:3px;line-height:1.35}
-.pv-tile .v{font-weight:700;font-stretch:92%;font-size:min(calc(40px*var(--fs)),24cqi);line-height:1;letter-spacing:-.02em;margin-top:12px;color:#fff}
-/* Amounts on a slide that can be changed in place: a dashed underline shows on hover */
-.pv-edit{font:inherit;color:inherit;letter-spacing:inherit;line-height:inherit;background:none;border:0;border-bottom:1.5px dashed transparent;padding:0;cursor:text;transition:border-color .2s}
-.pv-edit:hover,.pv-edit:focus-visible{border-bottom-color:rgba(127,203,255,.7);outline:none}
-.pv-tin{font:inherit;color:#fff;letter-spacing:inherit;line-height:inherit;width:100%;min-width:0;background:rgba(255,255,255,.1);border:1px solid rgba(127,203,255,.7);border-radius:6px;padding:0 6px;margin:-1px -7px}
-.pv-tin:focus{outline:none;box-shadow:0 0 0 3px rgba(127,203,255,.25)}
-.pv-tile .sv{display:inline-block;margin-top:10px;font:600 calc(10.5px*var(--fs)) var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--champ)}
-.pv-rules{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:clamp(12px,1.6vh,24px)}
-.pv-rules li{border:1px solid var(--hairc);border-radius:12px;background:rgba(255,255,255,.06);padding:20px 22px;transition:background .4s}
-.pv-rules li.now{background:rgba(127,203,255,.13)}
-.pv-rules h4{font-family:var(--display);font-weight:400;font-size:calc(24px*var(--fs));color:#fff;display:flex;align-items:center;gap:12px}
-.pv-rules h4 i{width:12px;height:12px;transform:rotate(45deg);flex:none}
-.pv-rules dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin-top:14px}
-.pv-rules dt{font:600 calc(10.5px*var(--fs)) var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--champ);padding-top:3px}
-.pv-rules dd{font-size:calc(15px*var(--fs));color:var(--cream);line-height:1.45}
-.pv-notes{flex:none;margin:0 clamp(16px,4.6vw,80px) 12px;padding:12px 16px;border:1px solid var(--hairc);border-radius:10px;background:rgba(5,10,35,.25);color:var(--cream);font:300 18px/1.5 var(--display);display:none;position:relative;z-index:4}
-.pv.notes .pv-notes{display:block}
-.pv-notes b{font:600 11px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--champ);margin-right:12px}
-.pv-bar{flex:none;display:flex;align-items:flex-end;gap:24px;padding:2px clamp(16px,4.6vw,80px) 20px;position:relative;z-index:4}
-.pv-rail{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;min-width:0}
-.pv-seg{background:none;border:0;padding:0;min-height:44px;display:flex;flex-direction:column;justify-content:flex-end;gap:10px;text-align:left;min-width:0}
-.pv-seg .l{font:500 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--sage);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
-.pv-seg:hover .l{color:#fff}.pv-seg.cur .l{color:var(--cream)}
-.pv-seg .b{display:block;height:2px;background:rgba(255,255,255,.14);position:relative}
-.pv-seg .b i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--champ);transition:width .9s cubic-bezier(.16,1,.3,1)}
-.pv-ctl{flex:none;display:flex;align-items:center;gap:8px}
-.pv-nav{font:600 12px var(--sans);letter-spacing:.16em;text-transform:uppercase;min-height:46px;display:inline-flex;align-items:center;gap:8px;white-space:nowrap;border-radius:8px}
-.pv-nav.prev{min-width:46px;justify-content:center;padding:0 14px;background:transparent;border:1px solid var(--hairc);color:#fff}
-.pv-nav.prev:hover{background:rgba(255,255,255,.06)}
-.pv-nav.next{padding:0 18px;background:#fff;border:1px solid #fff;color:var(--ink)}
-.pv-nav.next:hover{background:#e3ebff}
-.pv-nav:disabled{opacity:.35;cursor:default}
-.pv-count{font:500 12px var(--sans);letter-spacing:.14em;color:var(--cream);min-width:60px;text-align:center}
-.pv-bdots{display:inline-flex;gap:5px;margin:0 2px 0 4px}
-.pv-bdots i{width:5px;height:5px;transform:rotate(45deg);background:rgba(17,26,58,.25)}
-.pv-bdots i.on{background:var(--ink)}
-.pv :focus-visible{outline:2px solid var(--champ);outline-offset:2px}
-.pv-open{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:3vh}
-.pv-open h2{font-family:var(--display);font-weight:300;font-size:clamp(42px,5.4vw,104px);line-height:1;letter-spacing:-.015em;color:#fff}
-.pv-open h2 em{display:block;font-style:normal;font-weight:300;color:var(--champ);margin-top:.06em}
-.pv-w{display:inline-block;overflow:hidden;vertical-align:bottom;padding-bottom:.1em;margin-right:.24em}
-.pv-w:last-child{margin-right:0}
-.pv-w > span{display:inline-block}
-.pv-hair{display:block;width:80px;height:1px;background:var(--champ);margin:clamp(16px,3vh,34px) 0 clamp(12px,2vh,22px);transform-origin:left}
-.pv-open .pv-lead{font-size:clamp(17px,1.45vw,24px);max-width:58ch;margin:0}
-.pv-chain{position:relative;margin-top:clamp(24px,4.6vh,56px);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:18px}
-.pv-chain > svg{position:absolute;left:0;top:0;width:100%;height:14px;overflow:visible;pointer-events:none;z-index:0}
-.pv-node{position:relative;z-index:1}
-.pv-dia{display:block;width:12px;height:12px;margin:1px;background:var(--champ);transform:rotate(45deg);box-shadow:0 0 0 7px var(--pvbg)}
-.pv-node h4{font:600 11.5px var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--champ);margin-top:22px}
-.pv-node p{font-family:var(--display);font-weight:400;font-size:clamp(16px,1.25vw,22px);line-height:1.35;color:#fff;margin-top:8px}
-.pv-steps{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
-.pv-steps > svg{position:absolute;left:0;top:0;width:100%;height:14px;overflow:visible;pointer-events:none}
-.pv-step{position:relative;z-index:1;display:flex;flex-direction:column}
-.pv-step .n{display:flex;align-items:center;gap:8px;font:600 calc(11px*var(--fs)) var(--sans);letter-spacing:.2em;color:var(--champ)}
-.pv-step .n .t{background:var(--pvbg);padding:0 10px 0 8px}
-.pv-step .card-in{margin-top:18px;border:1px solid var(--hairc);border-radius:12px;background:rgba(255,255,255,.06);padding:18px 18px 16px;flex:1}
-.pv-step h4{font-family:var(--display);font-weight:400;font-size:calc(20px*var(--fs));color:#fff;line-height:1.2}
-.pv-step p{font-size:calc(14px*var(--fs));color:var(--sage2);margin-top:8px;line-height:1.5}
-.pv-step em{display:block;font:600 calc(10.5px*var(--fs)) var(--sans);font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:var(--champ);margin-top:12px}
-.pv-save{margin-top:clamp(26px,4.4vh,44px)}
-.pv-save > p{font:600 calc(11px*var(--fs)) var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--sage2);margin-bottom:12px}
-.pv-cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:clamp(24px,4vh,40px)}
-.pv-legal{margin-top:clamp(20px,3.4vh,34px);font-size:calc(12.5px*var(--fs));color:var(--sage2);letter-spacing:.02em}
-@media (max-width:1180px){.pv-seg .l{display:none}.pv-seg{min-height:14px}.pv-bar{align-items:center}}
-
-#pv .pv-view:focus,#pv .pv-view:focus-visible{outline:none}
-/* flow slide: compact */
-#pv #flowCard{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,19vw,380px);grid-template-areas:"ctrl ctrl" "flow steps" "kpis kpis"}
-#pv #flowCard .ctrl{grid-area:ctrl;padding:12px 18px;gap:10px;grid-template-columns:minmax(0,1fr) auto;align-items:end}
-#pv #flowCard .strat{padding:9px 12px}#pv #flowCard .strat span{display:none}#pv #flowCard .strat b{font-size:calc(15px*var(--fs))}
-#pv #flowCard .ctrl-row{gap:10px}#pv #flowCard .ctrl-row > .fld:not(:first-child){display:none}
-#pv #flowCard .flowbox{grid-area:flow;padding:10px 14px 4px}
-#pv #flowCard .flow-t,#pv #flowCard .flow-s{display:none}
-#pv #flow{width:100%}
-#pv #flowCard .steps2{grid-area:steps;grid-template-columns:1fr;border-top:0;border-left:1px solid var(--hair);align-content:start;overflow:auto;contain:size}
-#pv #flowCard .steps2 li{border-left:0;border-top:1px solid var(--hair);padding:10px 14px 12px}
-#pv #flowCard .steps2 li:first-child{border-top:0}
-#pv #flowCard .steps2 li.now::before{left:-1px;right:auto;top:0;bottom:0;width:3px;height:auto}
-#pv #flowCard .steps2 .d{font-size:calc(12px*var(--fs))}
-#pv #flowCard .kpis{grid-area:kpis}#pv #flowCard .kpi{padding:10px 18px}#pv #flowCard .kpi .v{font-size:calc(22px*var(--fs))}
-/* river slide */
-#pv #riverSec{position:relative}#pv #riverSec > .sec-h{display:flex;position:absolute;right:16px;top:12px;margin:0;z-index:2}#pv #riverSec > .sec-h .seg{min-width:0!important}#pv #riverSec > .sec-h .seg button{padding:5px 12px;font-size:calc(12px*var(--fs));white-space:nowrap}#pv #riverLegend{min-height:30px;align-items:center;padding-right:300px}
-#pv #riverSec > .sec-h > div:first-child{display:none}
-#pv #riverSec .seg button[aria-pressed="true"]{background:var(--ink);color:#fff}
-#pv #river{height:clamp(200px,calc(100vh - 600px),820px);width:100%}
-/* door 2 pieces moved one by one */
-#pv .pv-body > .gaugebox,#pv .pv-body > .cascade,#pv .pv-body > .kpis{background:#fff;border:1px solid transparent;border-radius:12px}
-#pv .pv-body > .gaugebox{border-right:1px solid transparent}
-#pv .pv-body > .kpis{border-top:0}
-#pv .pv-body > .cascade{padding:24px 28px}
-/* On a slide the two halves sit side by side: the rates on the left, the $1,000 test on the right */
-#pv .pv-body > .cascade .rio{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:column;grid-template-rows:repeat(3,auto);column-gap:clamp(28px,3vw,56px)}
-#pv .pv-body > .cascade .rio-cap{border-top:0;padding-top:0;align-self:end;font-weight:600;color:var(--ink-2)}
-/* The slide's lead already says what the dark line means */
-#pv #gaugeFoot{display:none}
-#pv .pv-body > .two{grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
-#pv .pv-body > .cascade h3,#pv .pv-body > .cascade .cap{display:none}
-.pv.can-scroll .pv-view{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 60px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 60px),transparent)}
-.pv-down{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:3;display:none;align-items:center;gap:8px;font:600 11px var(--sans);letter-spacing:.16em;text-transform:uppercase;color:var(--champ);background:var(--pvbg);border:1px solid var(--hairc);border-radius:8px;padding:9px 14px}
-.pv.can-scroll .pv-down{display:inline-flex}.pv.notes .pv-down{bottom:160px}
-#pv .pv-slide[data-id="flow"] .pv-title{max-width:none;font-size:clamp(26px,2.5vw,42px)}
-#pv .pv-slide[data-id="flow"] .pv-head{margin-bottom:14px}
-#pv #flowCard .kpis{display:none}
-#pv #flow{height:clamp(280px,calc(100vh - 440px),1040px)}
-#pv .pv-slide[data-id="flow"] .pv-inner{padding-bottom:16px}
-/* mix bar on the situation slide */
-.pv-mix{margin-top:clamp(20px,3.4vh,36px)}
-.pv-mix > p{font:600 calc(11px*var(--fs)) var(--sans);letter-spacing:.2em;text-transform:uppercase;color:var(--sage2);margin-bottom:12px}
-.pv-mixbar{display:flex;height:calc(48px*var(--fs));border:1px solid var(--hairc);border-radius:10px;overflow:hidden}
-.pv-mixbar i{display:flex;flex-direction:column;justify-content:center;padding:0 12px;font-style:normal;color:#fff;overflow:hidden;white-space:nowrap;min-width:0}
-.pv-mixbar i b{font-weight:700;font-stretch:92%;font-size:calc(20px*var(--fs));line-height:1.1}
-.pv-mixbar i span{font:600 calc(10px*var(--fs)) var(--sans);letter-spacing:.14em;text-transform:uppercase;opacity:.85}
-/* pace bars in door 2 */
-.pace{margin-top:14px;border-top:1px solid var(--hair);padding-top:14px}
-.pace h4{font-size:calc(15px*var(--fs));font-weight:600;margin-bottom:10px}
-.prow{display:grid;grid-template-columns:calc(150px*var(--fs)) 1fr calc(76px*var(--fs));gap:14px;align-items:center;margin-bottom:9px;font-size:calc(12.5px*var(--fs));color:var(--ink-2)}
-.prow .ptrk{position:relative;height:14px;background:var(--well);border-radius:3px}
-.prow .ptrk i{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:3px;transition:width 1.1s cubic-bezier(.16,1,.3,1)}
-.prow .ptrk .lim{position:absolute;top:-5px;bottom:-5px;border-left:2px dashed var(--ink-3)}
-.prow .pv2{font-weight:600;text-align:right;color:var(--ink)}
-/* Very short windows (1920×1080 at 150% zoom is 1280×720): tighter spacing so the slides still fit */
-@media (max-height:760px){#pv .pv-step .card-in{margin-top:10px;padding:12px 14px}#pv .pv-save,#pv .pv-mix{margin-top:14px}#pv .pv-tile{padding:10px 14px}#pv .pv-tile .v{margin-top:6px}#pv .cmp td{padding:4px 10px}#pv .kpi{padding:8px 14px}#pv .pv-legal{margin-top:12px}#pv .pv-head{margin-bottom:8px}#pv .verdict{padding:12px 18px}}
-/* Presentation type grows on big screens. Everything inside a slide that sizes its text with var(--fs) scales with it. */
-@media (min-width:1280px) and (min-height:900px){#pv{--fs:1.14}}
-@media (min-width:1500px) and (min-height:1100px){#pv{--fs:1.28}}
-@media (min-width:1800px) and (min-height:1300px){#pv{--fs:1.38}}
-/* Short windows (1366×768, or zoomed in): tighter tables so the chart keeps its room */
-@media (max-height:860px){#pv .grow{padding:7px 0}#pv .gtrk{height:22px}#pv .gaugebox{padding:14px 20px 12px}#pv .pace{margin-top:8px;padding-top:8px}#pv .cmp td{padding:6px 10px}#pv .cmp th{padding:5px 10px}#pv .cmp{margin-top:8px}#pv .pv-lead{margin-top:6px}.pv-title{max-width:none}.pv-head{margin-bottom:12px}}
-@media (max-width:1100px){#pv #flowCard{grid-template-columns:1fr;grid-template-areas:"ctrl" "flow" "steps" "kpis"}#pv #flowCard .steps2{max-height:none;border-left:0}.pv-chain{grid-template-columns:repeat(3,minmax(0,1fr));row-gap:26px}.pv-chain > svg,.pv-steps > svg{display:none}.pv-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.pv-rules{grid-template-columns:1fr}#pv .notes{grid-template-columns:1fr 1fr}}
-@media (max-width:760px){.pv-top{height:58px}.pv-brand{display:none}.pv-chip span.opt,.pv-tool.opt{display:none}.pv-rail{display:none}.pv-ctl{margin-left:auto}.pv-chain{grid-template-columns:repeat(2,minmax(0,1fr))}.pv-steps{grid-template-columns:1fr}.pv-open{min-height:0}#pv .notes{grid-template-columns:1fr}.pv-launch .t{display:none}.pv-launch{padding:8px 10px}}
-
-@media print{#pv{display:none!important}}
-@media (max-width:1100px){
- .gaugebox{border-right:0;border-bottom:1px solid var(--hair)}
- .notes{grid-template-columns:1fr 1fr}
- .main{grid-template-columns:1fr}.panel{position:static;max-height:none;order:2}
- .stage{grid-template-columns:1fr}.svgbox{border-right:0;border-bottom:1px solid var(--hair)}
- .two{grid-template-columns:1fr}
-}
-@media (max-width:720px){
- .wrap{padding:0 16px}.head h1{font-size:calc(32px*var(--fs))}.head p{font-size:calc(16.5px*var(--fs))}
- .topbar-meta,.brand-name{display:none}
- .strats{grid-template-columns:1fr 1fr}.kpis{grid-template-columns:1fr 1fr}.kpi:nth-child(3){border-left:0}.kpi:nth-child(n+3){border-top:1px solid var(--hair)}
- .notes{grid-template-columns:1fr}.hrow{grid-template-columns:1fr 92px}.htrk{grid-column:1/-1;grid-row:2}.cmp{font-size:calc(12px*var(--fs))}.cmp td,.cmp th{padding:8px 5px}
- .doors button{padding:6px 11px;font-size:calc(12px*var(--fs))}
- .per-row{grid-template-columns:92px 1fr 48px}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/*CSS*/
 </style>
 </head>
-<body>
-<header class="topbar"><div class="wrap">
- <div class="brand">
-  <div class="brand-icon"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#7fcbff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 18L8 12L12 15L17 8L21 11"/></svg></div>
-  <div class="brand-name"><b>A.A.I.</b><span>Research Intelligence</span></div><div class="brand-tool">Bucket to Bracket</div>
- </div>
- <nav class="doors" aria-label="Choose a view"><span class="pill" id="doorPill"></span>
-  <button type="button" data-door="d1" aria-pressed="true">Drawing income</button>
-  <button type="button" data-door="d2" aria-pressed="false">Still saving</button>
- </nav>
- <div class="topbar-right"><button class="pv-launch" id="pvGo" type="button" title="Present (P)"><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.6v8.8L10.2 6z" fill="currentColor"/></svg><span class="t">Present</span></button></div>
-</div></header>
+<body data-screen="cover">
 
-<!-- ================= DOOR 1 ================= -->
-<main class="door on" id="d1"><div class="wrap">
- <section class="head">
-  <h1>Which bucket pays for this year?</h1>
-  <p>Pour this year&rsquo;s income in one bucket at a time and watch the tax brackets fill. Then follow each choice forward to see what it means for your lifetime tax bill and what your heirs end up with.</p>
- </section>
- <div class="main">
-  <aside class="panel" aria-label="Household inputs">
-   <h2>Your household</h2><div class="sub">Type amounts like 3m or 250k. Everything updates as you go.</div>
-   <div class="grp">
-    <div class="row2">
-     <div class="fld"><label>Filing</label><div class="seg" id="f1Filing"><button type="button" data-v="MFJ" aria-pressed="true">Married</button><button type="button" data-v="S" aria-pressed="false">Single</button></div></div>
-     <div class="fld"><label>Tax year</label><div class="seg" id="f1Year"></div></div>
-    </div>
-    <div class="hint figs-hint" id="f1Figs" aria-live="polite"></div>
-    <div class="row2">
-     <div class="fld"><label>Your age</label><input class="in" id="ageA" inputmode="numeric" value="67"></div>
-     <div class="fld spouse"><label>Spouse&rsquo;s age</label><input class="in" id="ageB" inputmode="numeric" value="65"></div>
-    </div>
-    <div class="row2">
-     <div class="fld"><label>Plan to age (you)</label><input class="in" id="leA" inputmode="numeric" value="92"></div>
-     <div class="fld spouse"><label>Plan to age (spouse)</label><input class="in" id="leB" inputmode="numeric" value="96"></div>
-    </div>
-   </div>
-   <div class="grp"><div class="grp-t">Income and spending</div>
-    <div class="fld"><label>Spending need, after tax, per year</label><input class="in money" id="need" value="300,000"></div>
-    <div class="row2">
-     <div class="fld"><label>Social Security (you)</label><input class="in money" id="ssA" value="50,000"></div>
-     <div class="fld spouse"><label>Social Security (spouse)</label><input class="in money" id="ssB" value="40,000"></div>
-    </div>
-    <div class="row2">
-     <div class="fld"><label>Starts at age (you)</label><input class="in" id="ssStartA" inputmode="numeric" value="67"></div>
-     <div class="fld spouse"><label>Starts at age (spouse)</label><input class="in" id="ssStartB" inputmode="numeric" value="65"></div>
-    </div>
-    <div class="fld"><label>Pension or other taxable income</label><input class="in money" id="pension" value="0"></div>
-   </div>
-   <div class="grp"><div class="grp-t">Your buckets today</div>
-    <div class="fld"><label><i class="sw" style="background:var(--c-tax)"></i>Taxable</label><input class="in money" id="taxable" value="3,000,000"></div>
-    <div class="fld"><label>Share of taxable that&rsquo;s cost basis</label><div class="rng"><input type="range" id="basisPct" min="0" max="100" step="5" value="50"><output id="basisPctO">50%</output></div></div>
-    <div class="fld"><label><i class="sw" style="background:var(--c-ira)"></i>Tax-deferred: IRA, 401(k)</label><input class="in money" id="ira" value="8,000,000"></div>
-    <div class="fld"><label><i class="sw" style="background:var(--c-roth)"></i>Tax-free: Roth, HSA</label><input class="in money" id="roth" value="500,000"></div>
-    <div class="fld"><label><i class="sw" style="background:var(--c-ann)"></i>Annuity (nonqualified)</label><input class="in money" id="annuity" value="500,000"></div>
-    <div class="fld"><label>Share of annuity that&rsquo;s cost basis</label><div class="rng"><input type="range" id="annBasis" min="0" max="100" step="5" value="60"><output id="annBasisO">60%</output></div></div>
-   </div>
-   <div class="grp"><div class="grp-t">Assumptions</div>
-    <div class="fld"><label>State</label><select class="in" id="state"><option value="IL">Illinois</option><option value="PA">Pennsylvania</option><option value="WI">Wisconsin</option><option value="FL">Florida</option><option value="OT">Other state</option></select></div>
-    <div class="row2" id="otRow" style="display:none">
-     <div class="fld"><label>State rate</label><input class="in" id="otRate" value="5.0%"></div>
-     <div class="fld"><label>Taxes IRA withdrawals?</label><div class="seg" id="otRet"><button type="button" data-v="1" aria-pressed="true">Yes</button><button type="button" data-v="0" aria-pressed="false">No</button></div></div>
-    </div>
-    <div class="row2">
-     <div class="fld"><label>Growth per year</label><input class="in" id="growth" value="6.0%"></div>
-     <div class="fld"><label>Inflation</label><input class="in" id="infl" value="2.5%"></div>
-    </div>
-    <div class="row2">
-     <div class="fld"><label>Heirs&rsquo; tax rate</label><input class="in" id="heir" value="37%"><div class="hint">On an inherited IRA</div></div>
-     <div class="fld spouse"><label>Survivor spending</label><input class="in" id="surv" value="80%"><div class="hint">Of the couple&rsquo;s need</div></div>
-    </div>
-   </div>
-  </aside>
+<header class="top">
+  <div class="brand">
+    <button id="home" aria-label="Back to the opening"><svg id="seal" viewBox="-52 -52 104 104" aria-hidden="true"></svg><span><b>A.A.I.</b> Research Intelligence</span></button>
+  </div>
+  <nav class="doors" aria-label="Doors">
+    <button data-go="d1">Drawing income</button>
+    <button data-go="d2">Still saving</button>
+  </nav>
+  <div class="acts">
+    <button class="line" id="hhBtn" hidden aria-controls="drawer">Your household</button>
+    <button class="line" id="figBtn" aria-haspopup="dialog"><span id="figYear">2026</span> figures</button>
+    <button class="gold" id="present">Present</button>
+  </div>
+</header>
 
-  <div>
-   <div class="stagecard" id="flowCard">
-    <div class="ctrl">
-     <div class="strats" id="strats" role="group" aria-label="Withdrawal strategy"></div>
-     <div class="ctrl-row">
-      <div class="fld"><label>Your line: fill up to the top of</label><div class="seg" id="target"><button type="button" data-v="0.12" aria-pressed="false">12%</button><button type="button" data-v="0.22" aria-pressed="false">22%</button><button type="button" data-v="0.24" aria-pressed="true">24%</button><button type="button" data-v="0.32" aria-pressed="false">32%</button></div></div>
-      <div class="fld" id="appFld"><label>Share of open room to convert</label><div class="rng" style="width:200px"><input type="range" id="appetite" min="0" max="100" step="5" value="100"><output id="appetiteO">100%</output></div></div>
-      <div class="fld"><label>One-time purchase this year</label><div style="display:flex;gap:6px"><input class="in money" id="purchase" value="0" style="width:110px"><select class="in" id="purchaseSrc" style="width:auto"><option value="plan">From the plan</option><option value="roth">From Roth</option><option value="taxable">From taxable</option></select></div></div>
-     </div>
-    </div>
-    <div class="flowbox" id="flowBox">
-     <div class="flow-head"><div><div class="flow-t" id="flowTitle">This year, step by step</div><div class="flow-s" id="flowSub">&nbsp;</div></div>
-      <div class="legend" id="flowLegend"></div></div>
-     <div class="flow-ctl" id="flowCtl" role="group" aria-label="Step through the flow">
-      <div class="fc-btns">
-       <button type="button" class="fc-b" id="fcStart" title="Start over: clear the chart"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Start over</button>
-       <button type="button" class="fc-b ic" id="fcBack" aria-label="Previous step" title="Previous step"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 2 3.5 6l4 4"/></svg></button>
-       <button type="button" class="fc-b fc-main" id="fcNext" title="Next step (→)">Next step<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 2l4 4-4 4"/></svg></button>
-       <button type="button" class="fc-b" id="fcAll">Show all</button>
+<nav class="tabs" id="tabs" aria-label="Screens"></nav>
+
+<main>
+  <!-- Opening -->
+  <section class="screen cover" id="cover">
+    <div class="cover-copy">
+      <p class="eyebrow">Tax-efficient retirement income</p>
+      <h1>Draw from the right bucket, <em>up to the right bracket.</em></h1>
+      <p class="lead">Every dollar you save or spend passes a tax bracket twice: once on the way in, once on the way out. This shows where each dollar does the most for you.</p>
+      <div class="door-cards">
+        <button class="door-card" data-go="d1"><span class="k">Drawing income</span><span class="t">The order to draw your savings, how far to fill each bracket, and what your heirs keep.</span><span class="arrow">Open</span></button>
+        <button class="door-card" data-go="d2"><span class="k">Still saving</span><span class="t">How much pre-tax money is worth having when you retire, and where your next dollar works hardest.</span><span class="arrow">Open</span></button>
       </div>
-      <div class="fc-lbl" id="fcLbl" aria-live="polite"></div>
-     </div>
-     <svg id="flow" tabindex="0" viewBox="0 0 880 560" role="img" aria-label="Where this year's money comes from, how much of it counts as income, and where it goes"></svg>
-     <div class="tip" id="flowTip"></div>
     </div>
-    <ol class="steps2" id="steps"></ol>
-    <div class="kpis">
-     <div class="kpi"><div class="k">Tax this year</div><div class="v num" id="kTax">$0</div><div class="s" id="kTaxS">&nbsp;</div></div>
-     <div class="kpi"><div class="k">Share of income to tax</div><div class="v num" id="kEff">0%</div><div class="s" id="kEffS">&nbsp;</div></div>
-     <div class="kpi"><div class="k">Moved to Roth</div><div class="v num" id="kRoth">$0</div><div class="s" id="kRothS">&nbsp;</div></div>
-     <div class="kpi"><div class="k">Cost to move each $1</div><div class="v num" id="kCost">&ndash;</div><div class="s" id="kCostS">&nbsp;</div></div>
-    </div>
-    <div class="how-line"><button type="button" class="how-link" data-how="d1-flow">How these are figured</button></div>
-   </div>
+    <svg class="stairs" id="coverStairs" aria-hidden="true"></svg>
+    <p class="foot cover-foot"><span id="coverFig"></span><br><span id="coverLegal"></span></p>
+  </section>
 
-   <section class="sec" id="riverSec">
-    <div class="sec-h"><div><h2>The years ahead</h2><p>The same choice repeated every year until the plan ends. Shown in today&rsquo;s dollars so the numbers stay comparable.</p><button type="button" class="how-link" data-how="d1-ahead">How it&rsquo;s figured</button></div>
-     <div class="seg" id="riverView" style="min-width:240px"><button type="button" data-v="bal" aria-pressed="true">Bucket balances</button><button type="button" data-v="inc" aria-pressed="false">Income each year</button></div></div>
-    <div class="card">
-     <div class="legend" id="riverLegend"></div>
-     <div class="chartwrap" id="riverWrap"><svg id="river" viewBox="0 0 1000 380"></svg><div class="tip" id="riverTip"></div></div>
-     <table class="cmp" id="cmp"><thead><tr><th>Strategy</th><th>Lifetime tax</th><th>To heirs, after their tax</th><th>Roth at the end</th><th>IRA at the end</th><th>Highest bracket</th></tr></thead><tbody></tbody></table>
-    </div>
-   </section>
+</main>
 
-   <section class="sec" id="legacySec">
-    <div class="sec-h"><div><h2>What each dollar is worth to the people you leave it to</h2><p>The same dollar lands differently depending on which bucket it sits in when you die.</p><button type="button" class="how-link" data-how="d1-heirs">How it&rsquo;s figured</button></div></div>
-    <div class="two">
-     <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h3 style="font-size:calc(17px*var(--fs))">Per $1 left behind</h3><div class="seg" id="perView" style="min-width:180px"><button type="button" data-v="kids" aria-pressed="true">To your kids</button><button type="button" data-v="charity" aria-pressed="false">To charity</button></div></div>
-      <div class="per" id="per"></div>
-      <p id="perNote" style="font-size:calc(13px*var(--fs));color:var(--ink-2);margin-top:14px"></p>
-     </div>
-     <div class="card">
-      <h3 style="font-size:calc(17px*var(--fs))">What your heirs receive</h3>
-      <div style="font-size:calc(12.5px*var(--fs));color:var(--ink-3);margin-bottom:10px">At the end of the plan, in today&rsquo;s dollars. The orange stripe is the income tax your heirs owe.</div>
-      <div id="heirs"></div>
-     </div>
-    </div>
-    <div id="notesWrap"><h3 style="font-family:var(--display);font-weight:300;font-size:clamp(24px,1vw + 12px,32px);margin:30px 0 12px">Worth considering</h3>
-    <div class="notes" id="notes"></div></div>
-   </section>
+<!-- Figures pop-up -->
+<div class="pop" id="figPop" role="dialog" aria-label="Tax figures" hidden>
+  <p class="pop-k">Tax year</p>
+  <div class="seg" id="yearSeg"></div>
+  <p id="figWhen"></p>
+  <p class="pop-s" id="figSrc"></p>
+  <p class="pop-s">The page looks for newer figures each time it opens. Next year's are drafted every December from the IRS, CMS and Illinois releases and go live once they're reviewed.</p>
+</div>
+
+<!-- The household drawer: every amount can change, live -->
+<aside class="drawer" id="drawer" aria-labelledby="drTitle" hidden>
+  <div class="dr-head"><div><p class="pk">Change any amount</p><h3 id="drTitle">Your household</h3></div><button class="line" id="drClose">Done</button></div>
+  <div class="dr-body" id="drBody"></div>
+  <p class="dr-foot">Type amounts like 350k or 1.2m. Everything on the page follows as you type. Nothing leaves this page.</p>
+</aside>
+
+<!-- What a part of the picture means -->
+<div class="tip" id="tip" role="tooltip" hidden><p class="tip-k" id="tipK"></p><p class="tip-t" id="tipT"></p><div class="tip-b" id="tipB"></div><p class="tip-x" id="tipX"></p></div>
+
+<!-- Present -->
+<div class="pv" id="pv" hidden>
+  <div class="pv-top">
+    <div class="brand"><svg class="seal2" viewBox="-52 -52 104 104" aria-hidden="true"></svg><span><b>A.A.I.</b> Research Intelligence</span></div>
+    <div class="pv-acts"><button class="line" id="pvHh">Change an amount</button><button class="line" id="pvAll">Full view</button><button class="line" id="pvExit">Exit</button></div>
   </div>
- </div>
- <div class="foot" id="foot1"></div>
-</div></main>
-
-<!-- ================= DOOR 2 ================= -->
-<main class="door" id="d2"><div class="wrap">
- <section class="head">
-  <h1>How much pre-tax is enough?</h1>
-  <p>A pre-tax dollar skips tax today and pays it on the way out. What matters is the rate on each end. This finds the most pre-tax money you can draw at or below a bracket you choose, then shows where your next dollar of savings does the most work.</p>
- </section>
- <div class="main">
-  <aside class="panel" aria-label="Saver inputs">
-   <h2>Your situation</h2><div class="sub">Balances and savings in today&rsquo;s dollars.</div>
-   <div class="grp"><div class="presets"><button type="button" class="btn" data-preset="hi">Top-bracket Roth saver</button><button type="button" class="btn" data-preset="mid">Mid-career saver</button><button type="button" class="btn" data-preset="late">Big 401(k) at 50</button></div></div>
-   <div class="grp">
-    <div class="row2">
-     <div class="fld"><label>Filing</label><div class="seg" id="f2Filing"><button type="button" data-v="MFJ" aria-pressed="true">Married</button><button type="button" data-v="S" aria-pressed="false">Single</button></div></div>
-     <div class="fld"><label>Tax year</label><div class="seg" id="f2Year"></div></div>
-    </div>
-    <div class="hint figs-hint" id="f2Figs" aria-live="polite"></div>
-    <div class="row2">
-     <div class="fld"><label>Your age</label><input class="in" id="q_age" inputmode="numeric" value="38"></div>
-     <div class="fld sp2"><label>Spouse&rsquo;s age</label><input class="in" id="q_age2" inputmode="numeric" value="36"></div>
-    </div>
-    <div class="row2">
-     <div class="fld"><label>Retire at</label><input class="in" id="q_ret" inputmode="numeric" value="55"></div>
-     <div class="fld"><label>Plan to age</label><input class="in" id="q_plan" inputmode="numeric" value="95"></div>
-    </div>
-    <div class="fld"><label>State</label><select class="in" id="q_state"><option value="IL">Illinois</option><option value="PA">Pennsylvania</option><option value="WI">Wisconsin</option><option value="FL">Florida</option></select></div>
-    <div class="row2">
-     <div class="fld"><label id="q_wagesL">Household pay</label><input class="in money" id="q_wages" value="1,000,000"></div>
-     <div class="fld sp2"><label>Spouse&rsquo;s part of it</label><input class="in money" id="q_wages2" value="0"></div>
-    </div>
-    <div class="hint sp2" style="margin:-4px 0 10px">Each person with pay gets their own 401(k) limit and catch-ups.</div>
-   </div>
-   <div class="grp"><div class="grp-t">Saved so far</div>
-    <div class="row2">
-     <div class="fld"><label>Pre-tax</label><input class="in money" id="q_pre" value="150,000"></div>
-     <div class="fld"><label>Roth</label><input class="in money" id="q_rothB" value="400,000"></div>
-    </div>
-    <div class="fld"><label>Taxable</label><input class="in money" id="q_tax" value="300,000"></div>
-   </div>
-   <div class="grp"><div class="grp-t">Saving each year</div>
-    <div class="fld"><label>401(k) deferrals</label><div class="seg" id="q_defMode"><button type="button" data-v="max" aria-pressed="true">Max each year</button><button type="button" data-v="set" aria-pressed="false">Set amount</button></div>
-     <input class="in money" id="q_def" value="24,500" style="margin-top:6px" hidden aria-label="401(k) deferrals a year, household"><div class="hint" id="q_defHint">&nbsp;</div></div>
-    <div class="fld"><label>Share of deferrals going Roth today</label><div class="rng"><input type="range" id="q_rothShare" min="0" max="100" step="5" value="100"><output id="q_rothShareO">100%</output></div></div>
-    <div class="row2">
-     <div class="fld"><label>Employer (pre-tax)</label><input class="in money" id="q_emp" value="15,000"></div>
-     <div class="fld"><label>Other savings</label><input class="in money" id="q_other" value="100,000"></div>
-    </div>
-    <div class="fld opens"><label>Also open to you</label>
-     <label class="chk"><input type="checkbox" id="q_hsa" checked><span>HSA-eligible health plan</span></label>
-     <div class="seg sm" id="q_hsaCov"><button type="button" data-v="fam" aria-pressed="true">Family coverage</button><button type="button" data-v="self" aria-pressed="false">Self-only</button></div>
-     <label class="chk"><input type="checkbox" id="q_backdoor" checked><span>Backdoor Roth IRA</span></label>
-     <label class="chk"><input type="checkbox" id="q_mega"><span>After-tax 401(k) to Roth (mega backdoor)</span></label>
-     <div class="hint">Tick what the plans and health coverage allow. Other savings fill these first, in this order; a Roth IRA is added directly when income allows.</div>
-    </div>
-    <div class="fld"><label>A year off, at age</label><input class="in" id="q_off" inputmode="numeric" placeholder="None" value=""><div class="hint">Job change or sabbatical. Saving pauses that year.</div></div>
-   </div>
-   <div class="grp"><div class="grp-t">Retirement picture</div>
-    <div class="fld"><label>Draw pre-tax up to the top of</label><div class="seg" id="q_target"><button type="button" data-v="0.12" aria-pressed="false">12%</button><button type="button" data-v="0.22" aria-pressed="false">22%</button><button type="button" data-v="0.24" aria-pressed="true">24%</button><button type="button" data-v="0.32" aria-pressed="false">32%</button></div></div>
-    <div class="row2">
-     <div class="fld"><label>Social Security, household</label><input class="in money" id="q_ss" value="80,000"></div>
-     <div class="fld"><label>Starting at age</label><input class="in" id="q_ssStart" inputmode="numeric" value="67"></div>
-    </div>
-    <div class="fld"><label>Yearly giving from IRA</label><input class="in money" id="q_qcd" value="0"><div class="hint">QCDs, from 70&frac12;</div></div>
-    <div class="fld"><label>Giving from</label><div class="seg" id="q_givers"><button type="button" data-v="1" aria-pressed="true">One IRA</button><button type="button" data-v="2" aria-pressed="false">Both IRAs</button></div></div>
-    <div class="row2">
-     <div class="fld"><label>Growth per year</label><input class="in" id="q_growth" value="7.0%"></div>
-     <div class="fld"><label>Inflation</label><input class="in" id="q_infl" value="2.5%"></div>
-    </div>
-    <div class="fld"><label>Heirs&rsquo; tax rate</label><input class="in" id="q_heir" value="37%"></div>
-   </div>
-  </aside>
-
-  <div>
-   <div class="stagecard" id="saverCard">
-    <div class="verdict" id="verdict"></div>
-    <div class="stage">
-     <div class="gaugebox">
-      <div class="g-head"><div class="flow-t">Your buckets at retirement</div><div class="flow-s" id="gaugeSub">&nbsp;</div></div>
-      <div id="gauge"></div>
-      <div class="g-foot" id="gaugeFoot"></div>
-      <div class="pace" id="pace"></div>
-     </div>
-     <div class="cascade">
-      <h3>Rate in, rate out</h3>
-      <div class="cap">What a pre-tax dollar saves today versus what it costs later.</div>
-      <button type="button" class="how-link" data-how="d2-rate">How these rates are figured</button>
-      <div class="rio" id="rio"></div>
-      <div class="callout" id="lifeEvent"></div>
-     </div>
-    </div>
-    <div class="kpis">
-     <div class="kpi"><div class="k">Sweet spot</div><div class="v num" id="k2Sweet">$0</div><div class="s" id="k2SweetS">&nbsp;</div></div>
-     <div class="kpi"><div class="k">Projected pre-tax at retirement</div><div class="v num" id="k2Pre">$0</div><div class="s" id="k2PreS">&nbsp;</div></div>
-     <div class="kpi"><div class="k">Pre-tax pace to get there</div><div class="v num" id="k2Pace">$0</div><div class="s" id="k2PaceS">&nbsp;</div></div>
-     <div class="kpi"><div class="k">First required withdrawal</div><div class="v num" id="k2Rmd">$0</div><div class="s" id="k2RmdS">&nbsp;</div></div>
-    </div>
-    <div class="how-line"><button type="button" class="how-link" data-how="d2-sweet">How these are figured</button></div>
-   </div>
-
-   <section class="sec" id="pathSec">
-    <div class="sec-h"><div><h2>Your saving path, year by year</h2><p>What goes in each year until you retire, with catch-ups as each age allows. Pre-tax goes first until that bucket is on track for the sweet spot, then the same money goes Roth while the pre-tax balance keeps growing on its own. Other savings fill the HSA and Roth accounts before taxable. Today&rsquo;s dollars.</p><button type="button" class="how-link" data-how="d2-path">How it&rsquo;s figured</button></div>
-     <div class="seg" id="pathMode" style="min-width:250px"><button type="button" data-v="sweet" aria-pressed="true">Sweet spot path</button><button type="button" data-v="today" aria-pressed="false">As you save today</button></div></div>
-    <div class="card pathcard">
-     <div class="path-t" id="pathTitle">&nbsp;</div>
-     <div class="legend" id="pathLegend"></div>
-     <div class="chartwrap" id="pathWrap"><svg id="pathSvg" viewBox="0 0 1000 470" role="img" aria-label="Savings each year by bucket, and the balances they grow to, from today until retirement"></svg><div class="tip" id="pathTip"></div></div>
-     <div class="pathsum" id="pathSum"></div>
-    </div>
-   </section>
-
-   <section class="sec" id="prioSec">
-    <div class="sec-h"><div><h2>What matters most to you?</h2><p>Tap up to three, in order. The ranking changes where the next dollar of savings goes.</p><button type="button" class="how-link" data-how="d2-prio">How it&rsquo;s figured</button></div></div>
-    <div class="two">
-     <div class="card">
-      <div class="chips" id="prio"></div>
-      <ul class="reasons" id="reasons"></ul>
-     </div>
-     <div class="card" id="nextCard">
-      <h3 style="font-size:calc(17px*var(--fs))">Where this year&rsquo;s savings would go</h3><div style="font-size:calc(12.5px*var(--fs));color:var(--ink-3);margin-bottom:14px" id="nextCap"></div>
-      <div id="nextBars"></div>
-      <div class="how-line keep" style="justify-content:flex-start"><button type="button" class="how-link" data-how="d2-ways">Ways to save</button></div>
-     </div>
-    </div>
-   </section>
+  <div class="pv-body">
+    <p class="eyebrow" id="pvEye"></p>
+    <h2 id="pvTitle"></h2>
+    <div class="pv-art"><svg id="pvSvg"></svg></div>
+    <div class="pv-nums" id="pvNums"></div>
   </div>
- </div>
- <div class="foot" id="foot2"></div>
-</div></main>
+  <nav class="pv-bar" aria-label="Presentation">
+    <ol id="pvRail"></ol>
+    <div class="ctl"><button class="line" id="pvBack">Back</button><button class="gold" id="pvNext">Next</button></div>
+  </nav>
+</div>
+
 <script>
 /*ENGINE*/
 </script>
 <script>
-/*UI*/
+(() => {
+/*APP*/
+})();
 </script>
 </body>
 </html>
