@@ -343,7 +343,7 @@ function panelWays() {
 }
 const D2W = screen('d2', {
   name: 'Ways to save', id: 'd2w',
-  page: `<div class="head"><div><h2>What matters most <em>decides where the next dollar goes.</em></h2><p class="lead">Pick up to three, in order. The same dollars are saved; only the accounts change.</p></div></div>
+  page: `<div class="head"><div><p class="eyebrow">Your priorities</p><h2>What matters most decides where the next dollar goes.</h2><p class="lead">Pick up to three, in order. The same dollars are saved; only the accounts change.</p></div></div>
     <div class="prios" id="prios" role="group" aria-label="Your priorities"></div>
     <div class="art short"><svg id="d2wSvg" aria-label="This year's savings, today and based on your priorities"></svg></div>
     <div class="legend" id="d2wLegend"></div><ul class="reasons" id="d2wWhy"></ul><p class="foot" id="d2wFoot"></p>`,

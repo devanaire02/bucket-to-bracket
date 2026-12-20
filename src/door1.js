@@ -208,7 +208,7 @@ function legendYear(m) {
 }
 const DY = screen('d1', {
   name: 'This year', id: 'd1y',
-  page: `<div class="head"><div><h2>This year, every dollar you draw <em>splits three ways.</em></h2><p class="lead" id="d1Lead"></p></div></div>
+  page: `<div class="head"><div><p class="eyebrow">This year</p><h2>Every dollar you draw splits three ways.</h2><p class="lead" id="d1Lead"></p></div></div>
     <div class="buckets" id="buckets"></div>
     <div class="art"><svg id="d1Svg" aria-label="This year's withdrawals by tax bracket"></svg></div>
     <div class="legend" id="d1Legend"></div><p class="foot" id="d1Foot"></p>`,
@@ -424,7 +424,7 @@ function panelHeirs() {
 }
 const DH = screen('d1', {
   name: 'What heirs keep', id: 'd1h',
-  page: `<div class="head"><div><h2>Not every dollar <em>arrives whole.</em></h2><p class="lead" id="d1hLead"></p></div>
+  page: `<div class="head"><div><p class="eyebrow">What your heirs keep</p><h2>Not every dollar arrives whole.</h2><p class="lead" id="d1hLead"></p></div>
       <div class="choice"><span class="choice-k">Left to</span><div class="seg" id="hkTo"><button data-v="kids" aria-pressed="true">Your children</button><button data-v="charity" aria-pressed="false">A charity</button></div></div></div>
     <div class="art mid"><svg id="d1hSvg" aria-label="What heirs keep"></svg></div>
     <div class="legend" id="d1hLegend"></div><div class="notes" id="d1hNotes"></div><p class="foot" id="d1hFoot"></p>`,
