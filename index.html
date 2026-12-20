@@ -109,7 +109,7 @@ main{grid-row:3;position:relative;min-height:0}
 .work{display:grid;grid-template-columns:minmax(0,1fr) 27rem;background:#171717}
 .page{background:var(--ground);margin-left:2.2rem;padding:2.2rem 2.8rem 1.4rem;overflow:auto;display:flex;flex-direction:column;min-height:0}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:2rem}
-.page h2{font:300 2.9rem/1.08 var(--serif);letter-spacing:-.012em;max-width:46rem}
+.page h2{font:300 2.9rem/1.08 var(--serif);letter-spacing:-.012em;max-width:48rem}
 .page .lead{margin-top:.8rem;font-size:1.12rem;line-height:1.5;max-width:46rem}
 .choice{flex:none;display:grid;gap:.45rem;justify-items:end}
 .choice-k{font-size:.74rem;font-stretch:118%;letter-spacing:.14em;text-transform:uppercase;color:var(--gold)}
@@ -1587,7 +1587,7 @@ const D2S = screen('d2', {
     <div class="legend" id="d2sLegend"></div><p class="foot" id="d2sFoot"></p>`,
   render(animate, replay) {
     const z = Z, q = Q;
-    $('#d2sTitle').innerHTML = q.retireAge <= q.age ? 'Already at retirement age: <em>nothing left to save toward.</em>' : z.pre > z.sweet ? `More pre-tax than you can draw <em>at ${pct(q.target)} or less.</em>` : `Room for more pre-tax <em>at ${pct(q.target)} or less.</em>`;
+    $('#d2sTitle').innerHTML = q.retireAge <= q.age ? 'Already at retirement age: <em>nothing left to save toward.</em>' : z.pre > z.sweet ? `More pre-tax than you can draw <em>at <b>${pct(q.target)}</b> or less.</em>` : `Room for more pre-tax <em>at <b>${pct(q.target)}</b> or less.</em>`;
     $('#d2sLead').textContent = `${q.retireAge <= q.age ? 'Each bucket as it stands today.' : `Each bucket grows from today to ${q.retireAge}.`} The dark line is the sweet spot: the most pre-tax money you could take out or convert at ${pct(q.target)} or less, from ${q.retireAge} to ${q.planAge}.`;
     $('#d2sLegend').innerHTML = `<span>${patSw('g')}Pre-tax</span><span>${patSw('gd')}Roth and HSA</span><span>${patSw('gl')}Taxable</span>${z.pre > z.sweet ? `<span>${patSw('o')}Past the sweet spot</span>` : ''}<span>${lineSw(pageVar('--ink'))}Sweet spot</span><span class="hint">Click any part to see what it means</span>`;
     $('#d2sFoot').innerHTML = `${figLine()} Limits and catch-ups follow each person's age, year by year. · ${LEGAL}`;
@@ -1672,7 +1672,7 @@ const D2R = screen('d2', {
     <div class="legend" id="d2rLegend"></div><p class="foot" id="d2rFoot"></p>`,
   render(animate, replay) {
     const z = Z, q = Q, st = q.st;
-    $('#d2rTitle').innerHTML = z.rateIn > z.outNext + .005 ? `Skip ${pct(z.rateIn)} today, <em>pay about ${pct(z.outNext)} later.</em>` : z.rateIn < z.outNext - .005 ? `Skip ${pct(z.rateIn)} today, <em>but pay about ${pct(z.outNext)} later.</em>` : `Skip ${pct(z.rateIn)} today, <em>pay about the same later.</em>`;
+    $('#d2rTitle').innerHTML = z.rateIn > z.outNext + .005 ? `Skip <b>${pct(z.rateIn)}</b> today, <em>pay about <b>${pct(z.outNext)}</b> later.</em>` : z.rateIn < z.outNext - .005 ? `Skip <b>${pct(z.rateIn)}</b> today, <em>but pay about <b>${pct(z.outNext)}</b> later.</em>` : `Skip ${pct(z.rateIn)} today, <em>pay about the same later.</em>`;
     $('#d2rLead').textContent = `A pre-tax dollar skips tax at your top rate while you work and pays tax at your rate in retirement.${z.stIn > 0 && st.retireExempt ? ` In ${st.name} the gap is wider: the state taxes your pay but not what you draw.` : st.ord > 0 && !z.stIn ? ` ${st.name} taxes pay that goes into a 401(k), so only federal tax is skipped going in.` : ''}`;
     $('#d2rLegend').innerHTML = `<span>${patSw('g')}Yours</span><span>${patSw('f')}Federal tax</span>${st.ord > 0 ? `<span>${patSw('s')}${st.name} tax</span>` : ''}<span>${patSw('x')}Room not used</span>${z.pre > z.sweet ? `<span>${patSw('o')}Past the sweet spot</span>` : ''}<span class="hint">Click any part to see what it means</span>`;
     $('#d2rFoot').innerHTML = `${figLine()} Today's dollars. · ${LEGAL}`;
