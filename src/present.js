@@ -32,7 +32,7 @@ function pvGo(i) { if (i < 0) return; if (i >= PV.list.length) return pvExit(); 
 function pvAll() { PV.queue = null; PV.busy = false; const s = PV.list[PV.i]; const last = PV.list.findIndex(x => x.o === s.o && x.k === x.n - 1); pvShow(last); }
 function pvRefresh() { if (!PV.on) return; PV.list = pvList(PV.door); pvShow(Math.min(PV.i, PV.list.length - 1), true); }
 $('#present').onclick = () => { if (ST.screen === 'cover') go('d1'); requestAnimationFrame(pvOpen); };
-$('#pvNext').onclick = () => pvGo(PV.i + 1); $('#pvBack').onclick = () => pvGo(PV.i - 1); $('#pvExit').onclick = pvExit; $('#pvAll').onclick = pvAll;
+$('#pvNext').onclick = () => pvGo(PV.i + 1); $('#pvBack').onclick = () => pvGo(PV.i - 1); $('#pvExit').onclick = pvExit; $('#pvHome').onclick = () => { pvExit(); go('cover'); window.scrollTo(0, 0); }; $('#pvAll').onclick = pvAll;
 $('#pvHh').onclick = () => $('#drawer').hidden ? drawerOpen() : drawerClose();
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea,select')) { if (e.key === 'Escape') { e.target.blur(); drawerClose(); } return; }

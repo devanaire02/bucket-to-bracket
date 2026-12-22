@@ -230,7 +230,7 @@ function redraw(animate) {
   const o = cur(); if (!o) return; const first = animate && !ST.seen[o.id]; ST.seen[o.id] = 1; o.render(first);
 }
 $$('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
-$('#home').onclick = () => go('cover');
+$('#home').onclick = () => { if (typeof PV !== 'undefined' && PV.on) pvExit(); go('cover'); window.scrollTo(0, 0); };
 let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (typeof PV !== 'undefined' && PV.on) pvRefresh(); else redraw(false); }, 160); });
 
 /* ---------- opening: the brackets as a staircase of fine gold lines ---------- */
