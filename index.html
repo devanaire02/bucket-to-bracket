@@ -345,6 +345,12 @@ svg text{font-family:var(--sans);fill:var(--ink)}
 .legend .hint{margin-left:auto;font-size:.85rem;color:var(--idle)}
 @media (prefers-reduced-motion:reduce){.tip,.hit,.drawer,.veil{transition:none}.tip.dock.swap .tip-t,.tip.dock.swap .tip-b{animation:none}}
 @media print{.tip,.veil,.drawer,.pv,.top,.tabs{display:none!important}body{height:auto;overflow:visible;display:block}main,.screen{position:static}.screen:not(.on){display:none}.panel{background:#171717;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+/* back to the page that opens every tool */
+.alltools{display:inline-flex;align-items:center;gap:.55rem;flex:none;margin-right:auto;padding:.6rem .95rem .6rem .85rem;border:1px solid rgba(220,188,124,.38);font:400 .92rem/1.1 Archivo,sans-serif;font-stretch:100%;letter-spacing:0;text-transform:none;white-space:nowrap;text-decoration:none;color:rgba(255,253,248,.84);transition:color .25s,border-color .25s}
+.alltools::before{content:"";width:.45rem;height:.45rem;border:solid #dcbc7c;border-width:0 0 1.5px 1.5px;transform:rotate(45deg)}
+.alltools:hover{color:#fffdf8;border-color:#dcbc7c}.alltools:focus-visible{outline:1px solid #dcbc7c;outline-offset:4px}
+body.presenting .alltools,body.present .alltools{display:none}@media print{.alltools{display:none!important}}
+.top .doors{margin-left:0}.alltools{margin-right:0}
 
 </style>
 </head>
@@ -354,6 +360,7 @@ svg text{font-family:var(--sans);fill:var(--ink)}
   <div class="brand">
     <button id="home" aria-label="Back to the start"><svg id="seal" viewBox="-52 -52 104 104" aria-hidden="true"></svg><span><b>A.A.I.</b> Research Intelligence</span></button>
   </div>
+  <a class="alltools" href="https://devanaire02.github.io/aai-research-intelligence/">All tools</a>
   <nav class="doors" aria-label="Doors">
     <button data-go="d1">Drawing income</button>
     <button data-go="d2">Still saving</button>
