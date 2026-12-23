@@ -313,3 +313,30 @@ function drawerOpen() { tipHide(true); drawerBuild(); $('#drawer').hidden = fals
 function drawerClose() { const d = $('#drawer'); if (!d || d.hidden) return; d.classList.remove('open'); setTimeout(() => { if (!d.classList.contains('open')) d.hidden = true; }, RM ? 0 : 420); }
 $('#hhBtn').onclick = () => $('#drawer').hidden ? drawerOpen() : drawerClose();
 $('#drClose').onclick = drawerClose;
+
+/* ── Big numbers fit their panel ──
+   A big figure that would run past its panel (or the window) is set just small enough to fit; figures that fit keep
+   their full size. Rechecked whenever the page changes, the window is resized, the fonts load or a move settles. */
+const FIT_SEL = '.big:not(.word), .bk .v';
+function fitBigNumbers() {
+  for (const el of document.querySelectorAll(FIT_SEL)) {
+    el.style.fontSize = '';
+    const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect();
+    if (!b.width || !el.getClientRects().length) continue;
+    let room = innerWidth - b.left - 2;
+    for (let a = el, i = 0; a && a !== document.body && i < 5; a = a.parentElement, i++) {
+      const cs = getComputedStyle(a); if (cs.display.startsWith('inline') || cs.display === 'contents') continue;
+      const ab = a.getBoundingClientRect(); room = Math.min(room, ab.right - parseFloat(cs.paddingRight) - b.left);
+    }
+    if (room > 0 && b.width > room + 0.5) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * room / b.width * 0.98).toFixed(2) + 'px';
+  }
+}
+(() => {
+  let raf = 0; const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitBigNumbers); };
+  const start = () => {
+    new MutationObserver(soon).observe(document.body, { childList: true, characterData: true, subtree: true });
+    addEventListener('resize', soon); addEventListener('transitionend', soon, true); addEventListener('animationend', soon, true);
+    if (document.fonts) document.fonts.ready.then(soon); soon();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();

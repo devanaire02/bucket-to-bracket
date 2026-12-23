@@ -1065,6 +1065,33 @@ function drawerClose() { const d = $('#drawer'); if (!d || d.hidden) return; d.c
 $('#hhBtn').onclick = () => $('#drawer').hidden ? drawerOpen() : drawerClose();
 $('#drClose').onclick = drawerClose;
 
+/* ── Big numbers fit their panel ──
+   A big figure that would run past its panel (or the window) is set just small enough to fit; figures that fit keep
+   their full size. Rechecked whenever the page changes, the window is resized, the fonts load or a move settles. */
+const FIT_SEL = '.big:not(.word), .bk .v';
+function fitBigNumbers() {
+  for (const el of document.querySelectorAll(FIT_SEL)) {
+    el.style.fontSize = '';
+    const r = document.createRange(); r.selectNodeContents(el); const b = r.getBoundingClientRect();
+    if (!b.width || !el.getClientRects().length) continue;
+    let room = innerWidth - b.left - 2;
+    for (let a = el, i = 0; a && a !== document.body && i < 5; a = a.parentElement, i++) {
+      const cs = getComputedStyle(a); if (cs.display.startsWith('inline') || cs.display === 'contents') continue;
+      const ab = a.getBoundingClientRect(); room = Math.min(room, ab.right - parseFloat(cs.paddingRight) - b.left);
+    }
+    if (room > 0 && b.width > room + 0.5) el.style.fontSize = (parseFloat(getComputedStyle(el).fontSize) * room / b.width * 0.98).toFixed(2) + 'px';
+  }
+}
+(() => {
+  let raf = 0; const soon = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(fitBigNumbers); };
+  const start = () => {
+    new MutationObserver(soon).observe(document.body, { childList: true, characterData: true, subtree: true });
+    addEventListener('resize', soon); addEventListener('transitionend', soon, true); addEventListener('animationend', soon, true);
+    if (document.fonts) document.fonts.ready.then(soon); soon();
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
+
 /* ===== door1.js ===== */
 /* ===================== DOOR 1 · Drawing income ===================== */
 
@@ -1666,10 +1693,15 @@ function drawRate(svg, lev = 3, prev = 3) {
   if (Z.pre > Z.sweet) R(bar, BX(Z.sweet), by, BX(Z.pre) - BX(Z.sweet), bh, { fill: S.fill('o') });
   else R(bar, BX(Z.pre), by, BX(Z.sweet) - BX(Z.pre), bh, { fill: 'none', stroke: S.c('--ghost'), 'stroke-dasharray': `${4 * k} ${3 * k}`, 'stroke-width': 1.2 * k });
   const sx = BX(Z.sweet); L(bar, sx, by - r * .8, sx, by + bh + r * .8, { stroke: S.c('--ink'), 'stroke-width': 2 * k });
-  T(bar, sx - r * .6, by + bh + r * 2.2, 'Sweet spot ' + money(Z.sweet), r * 1.05, { a: 'end', w: 600 });
-  T(bar, sx - r * .6, by + bh + r * 3.7, `every dollar drawn at ${pct(Q.target)} or less, ages ${Q.retireAge} to ${Q.planAge}`, r * .85, { a: 'end', cls: 't-mute' });
+  // the sweet spot's two lines sit left of its mark; when the mark is too near the left edge for them (a bucket far past
+  // the sweet spot), they start at the edge instead, and the "past it" lines move right to clear them
+  const swT = 'Sweet spot ' + money(Z.sweet), swS = `every dollar drawn at ${pct(Q.target)} or less, ages ${Q.retireAge} to ${Q.planAge}`;
+  const swW = Math.max(tw(swT, r * 1.05), tw(swS, r * .85)), swLeft = swW <= sx - r * .6, swX = swLeft ? sx - r * .6 : 0, swA = swLeft ? 'end' : 'start';
+  const pastX = swLeft ? sx + r * .6 : Math.max(sx + r * .6, swW + r * 1.4);
+  T(bar, swX, by + bh + r * 2.2, swT, r * 1.05, { a: swA, w: 600 });
+  T(bar, swX, by + bh + r * 3.7, swS, r * .85, { a: swA, cls: 't-mute' });
   const px = BX(Z.pre); T(bar, px + r * .6, by + r * 1.05, 'Projected', r * .8, { cls: 't-mute' }); T(bar, px + r * .6, by + r * 2.25, money(Z.pre), r * 1.2, { cls: 't-rate' });
-  if (Z.pre > Z.sweet) { T(bar, sx + r * .6, by + bh + r * 2.2, `${money(Z.pre - Z.sweet)} past it`, r * .85, { cls: 't-irs', w: 600 }); T(bar, sx + r * .6, by + bh + r * 3.7, `comes out at ${pct(Z.outNext)} or more`, r * .85, { cls: 't-irs' }); }
+  if (Z.pre > Z.sweet) { T(bar, pastX, by + bh + r * 2.2, `${money(Z.pre - Z.sweet)} past it`, r * .85, { cls: 't-irs', w: 600 }); T(bar, pastX, by + bh + r * 3.7, `comes out at ${pct(Z.outNext)} or more`, r * .85, { cls: 't-irs' }); }
   const tx = BX(Q.preBal); L(bar, tx, by, tx, by + bh, { stroke: S.c('--ink'), 'stroke-width': k, 'stroke-dasharray': `${2 * k} ${2 * k}` }); { const tt = 'today ' + money(Q.preBal), tl = tw(tt, r * .8); T(bar, tx < tl / 2 ? 0 : tx + tl / 2 > W ? W : tx, by - r * .5, tt, r * .8, { a: tx < tl / 2 ? 'start' : tx + tl / 2 > W ? 'end' : 'middle', cls: 't-mute' }); }
   // stages: 1 going in, 2 coming out, 3 the sweet spot
   fade(left, prev >= 1, 0); fade(right, prev >= 2, 0); fade(bar, prev >= 3, 0); p.style.strokeDashoffset = prev >= 2 ? 0 : 1; arc.style.opacity = prev >= 2 ? 1 : 0;
